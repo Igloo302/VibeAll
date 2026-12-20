@@ -10,16 +10,26 @@
 
 VibeAll 的核心就一句：**Session 当内存，文件系统当硬盘。** 上游把需求与设计聊透、落盘成 Spec，下游编码冷启动只认文件，不认聊天记录。再加上设计门禁（Design Gate）、盲审、熔断，把非确定性的模型关进相对确定的流水线。
 
+## 定位：路由层，不是执行层
+
+VibeAll 不重新发明执行动作。写 Spec、做 review、Worktree 隔离、TDD 这类事，优先调用已装的成熟 skill/工具；VibeAll 只管判断与调度——什么时候走哪条路（Fast-Track 还是全流程）、Design Gate 怎么分级、模型怎么路由、什么条件熔断、验收标准是什么。调不到成熟 skill 时，每个阶段的 reference 里都写了兜底流程，照兜底执行也能跑通。
+
 ## 两种使用状态
 
 同一套方法论，两种封装，看你怎么用 AI：
 
 1. **项目内改造**：把规则装进项目仓库——三层 `AGENTS.md`（根宪法 <100 行、子目录模块层、通用 SOP 层）、`.agents/commands/` 快捷入口、Spec 归档隔离。适合直接在编码 Agent（Claude Code、Codex、Antigravity 等）里干活的人。用 `prompts/` 里的提示词套件一键初始化或改造已有项目。
-2. **Personal Agent Skill**：把整套流程封装成一个 Skill，装进你的 personal agent。之后你只跟 personal agent 说话，它背后调哪个编码工具、用哪家的会员，都不重要。见 `skill/SKILL.md`。
+2. **Personal Agent Skill**：把整套流程封装成一个 Skill，装进你的 personal agent。之后你只跟 personal agent 说话，它背后调哪个编码工具、用哪家的会员，都不重要。见 `skill/`：主文件 `SKILL.md` 一页纸，细节按阶段拆在 `skill/references/` 按需加载，初始化模板在 `skill/templates/`。
 
 ## 适合谁
 
 中等小白：知道用 Skill、会装东西、能看懂大概的 diff 或至少会肉眼验收界面，但不想深陷代码细节。纯小白（完全不懂代码、不会装工具）建议等平台把这套流程内置；资深工程师大概率已有自己的体系，挑有用的零件拿走即可，比如 Design Gate 和四态冻结。
+
+## 推荐搭配
+
+- **Superpowers** — 通用 SOP 动作层：头脑风暴、计划、Worktree 隔离（using-git-worktrees）、子 Agent 编码与审查、收尾。默认执行层，装了就优先调它，VibeAll 在其上做路由判断。
+- **GitHub Spec Kit / OpenSpec** — Spec 流程的可选替代：项目里已有其一在跑时，Spec 生成与归档交给它，VibeAll 只保留分流、Design Gate 与门禁判断，不叠两套 Spec 流程。
+- **Kiro** — IDE 形态的 spec 驱动工具：已在 Kiro 里干活时不叠加整套流程，只借 VibeAll 的 Design Gate、四态冻结与熔断规则。
 
 ## 目录导览
 
@@ -28,7 +38,9 @@ VibeAll 的核心就一句：**Session 当内存，文件系统当硬盘。** �
 - `docs/vibe-pm.md` — Vibe PM：面向 vibe coding 时代的 AI PM 自主工作流（上游定方向，下游交 Vibe Coding 落地）
 - `prompts/vibe-coding/` — 提示词套件：01 新项目初始化、02 已有项目改造、03 补齐 Design System、04 工作流升级、05 发布命令模板
 - `prompts/vibe-pm/` — PM 提示词套件：01 新产品工作区初始化、02 已有产品项目接入、03 定时巡检与无头自动化
-- `skill/SKILL.md` — Personal Agent Skill 封装
+- `skill/SKILL.md` — Personal Agent Skill 主文件（渐进式披露：一页纸骨架 + 分流与硬规则）
+- `skill/references/` — 按阶段加载的细节：planning / execution / review / closing / guardrails
+- `skill/templates/` — 可直接复制的模板：根 AGENTS.md 宪法、Spec、/plan、/handoff
 
 ## 不该用的场景
 
