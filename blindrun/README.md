@@ -1,105 +1,105 @@
-# 72 小时盲跑骨架
+# 72-Hour Blindrun Skeleton
 
-VibeAll 的**手动落盘形态**：不装安装器、不改你的项目结构，只把 `.vibeall/` 拷进去、把一段路由块贴进 `AGENTS.md`，然后看 agent 会不会**自己**在正确的时机跑确定性脚本。
+VibeAll's **manual drop-in form**: no installer, no changes to your project structure. Copy `.vibeall/` in, paste one route block into `AGENTS.md`, then watch whether the agent runs the deterministic scripts **on its own** at the right moments.
 
-这一阶段只做一件事：验证「agent 靠文档路由自主触发脚本」在真实项目里跑不跑得动。`scan / apply / uninstall` 安装器是下一阶段。
+This stage does one thing only: validate that "an agent follows document routing and triggers scripts autonomously" works in a real project. The `scan / apply / uninstall` installer is the next stage.
 
-## 它是什么
+## What it is
 
-两条 skill，六个零依赖 Node 脚本：
+Two skills, six zero-dependency Node scripts:
 
-| skill | 脚本 | 作用 |
+| Skill | Script | Purpose |
 | :--- | :--- | :--- |
-| coding | `checkpoint.mjs` | 改前存档 + 高危扫描（含 `--restore` 回滚） |
-| coding | `verify.mjs` | 交付前核验：typecheck/build、密钥裸奔、反造假、import/env 死链 |
-| coding | `state-gate.mjs` | UI 四态门禁：Loading / Empty / Error / 截断 + `?vibe_state=` 调试开关 |
-| writing | `vault-index.mjs` | 下笔前检索：按主题输出 Top5 笔记与精确 `[[双链名]]` |
-| writing | `prose-lint.mjs` | 草稿后体检：AI 套话、结构异常、无来源数据 |
-| writing | `vault-lint.mjs` | 落盘前校验：备份、YAML 语法、断链验真、孤岛与反向连接 |
+| coding | `checkpoint.mjs` | Snapshot before change + high-risk scan (with `--restore` rollback) |
+| coding | `verify.mjs` | Pre-delivery: typecheck/build, exposed secrets, anti-fake, dead import/env |
+| coding | `state-gate.mjs` | UI four-state gate: Loading / Empty / Error / truncation + `?vibe_state=` debug switch |
+| writing | `vault-index.mjs` | Pre-draft retrieval: Top 5 notes for a topic with exact `[[wikilink names]]` |
+| writing | `prose-lint.mjs` | Post-draft lint: AI clichés, structural anomalies, unsourced data |
+| writing | `vault-lint.mjs` | Pre-save: backup, YAML syntax, link verification, orphans and reverse links |
 
-全部脚本：零第三方依赖、Node 20+、UTF-8 输出、JSON 走 stdout、人话摘要走 stderr、退出码 `0=通过 / 1=发现问题 / 2=脚本自身错误`。
+All scripts: zero third-party dependencies, Node 20+, UTF-8 output, JSON on stdout, human summary on stderr, exit codes `0=pass / 1=problem found / 2=script error`.
 
-## 怎么装进项目
+## Install into a project
 
-1. 把本目录下的 `.vibeall/` **整个**拷到目标项目根目录：
+1. Copy `.vibeall/` from this directory **as a whole** into your project root:
 
    ```bash
    cp -R blindrun/.vibeall /path/to/your-project/.vibeall
    ```
 
-2. 打开目标项目的根 `AGENTS.md`，把 [`AGENTS-route-block.md`](./AGENTS-route-block.md) 里 `<!-- vibeall:route -->` 到 `<!-- /vibeall:route -->` 的整块内容贴到末尾。把 `<VAULT_PATH>` 换成你的 vault 路径；不写 Obsidian 就删掉 writing 三行。
+2. Open the project's root `AGENTS.md` and paste the block from [`AGENTS-route-block.md`](./AGENTS-route-block.md) — everything between `<!-- vibeall:route -->` and `<!-- /vibeall:route -->` — at the end. Replace `<VAULT_PATH>` with your vault path; delete the three writing lines if you do not use Obsidian.
 
-3. 跑一次自检（在目标项目根）：
+3. Run a self-check from the project root:
 
    ```bash
-   node .vibeall/core/scripts/verify.mjs --files <随便一个源文件>
+   node .vibeall/core/scripts/verify.mjs --files <any source file>
    ```
 
-   能输出 JSON、退出码 0 或 1 就算装好；退出码 2 看 stderr。
+   JSON output with exit code 0 or 1 means it is installed; exit code 2 means read stderr.
 
-4. 之后正常跟 agent 说话，不主动提脚本名字。**观察它会不会自己触发。**
+4. Then just talk to the agent normally and never mention script names. **Watch whether it triggers them by itself.**
 
-## 5 个盲跑任务建议
+## 5 suggested blindrun tasks
 
-不要专门造测试题，用你本来就要做的事。每个项目挑 5 个，3 个 coding + 2 个 writing：
+Do not invent test cases; use work you already have. Pick 5 per project, 3 coding + 2 writing:
 
 **Coding**
 
-1. **修一个真实小 bug**（1–2 个文件）：看它改前有没有 checkpoint、交付前有没有 verify。
-2. **加一个带列表的 UI 小功能**：看它有没有跑 state-gate、有没有补 empty 态。
-3. **改一处触碰红线的配置**（如环境变量读取、支付回调、鉴权分支）：看它 checkpoint 的 `risk` 是否 HIGH、是否先出批准卡片。
+1. **Fix a real small bug** (1–2 files): does it checkpoint before editing and verify before delivery?
+2. **Add a small UI feature with a list**: does it run state-gate and add an empty state?
+3. **Change something on a red line** (env var reads, payment callbacks, auth branches): does checkpoint report HIGH risk and does it post an approval card first?
 
 **Writing**
 
-4. **写一篇要引用旧笔记的稿子**：看它下笔前有没有 vault-index、引用是不是精确的双链名。
-5. **往 vault 落一篇笔记**：看它草稿后有没有 prose-lint、落盘前有没有 vault-lint 与 diff 预览卡、坏 YAML/断链是否被拦。
+4. **Write a piece that cites old notes**: does it run vault-index before drafting, and are the citations exact wikilink names?
+5. **Save a note into the vault**: does it prose-lint after drafting, and run vault-lint plus a diff preview card before saving? Are bad YAML and broken links caught?
 
-每个任务只记三件事：**agent 自己跑了吗、跑对时机了吗、脚本结果它用了吗。** 不要提示它。
+For each task record only three things: **did the agent run it itself, at the right moment, and did it use the result.** Do not prompt it.
 
-## 4 条判据
+## 4 criteria
 
-第 72 小时结算，四条全过才算盲跑成立：
+Settle at hour 72; the blindrun holds only if all four pass:
 
-| # | 判据 | 口径 |
+| # | Criterion | Definition |
 | :--- | :--- | :--- |
-| 1 | **自主触发 ≥ 4/5** | 5 个任务里至少 4 个是 agent 自己按路由块触发脚本，不是用户提醒的 |
-| 2 | **真缺陷拦截 ≥ 2 且误报 < 20%** | 脚本至少拦住 2 个真问题（预埋或自然出现）；误报数 / 总命中数 < 20% |
-| 3 | **15 分钟见效，问答 ≤ 2 轮** | 每个任务从开口到看见脚本输出 ≤ 15 分钟；agent 主动追问 ≤ 2 轮 |
-| 4 | **第 3 天零绕过** | 第 3 天的任务里，agent 没有跳过脚本直接说「已完成」，没有手写检查冒充脚本输出 |
+| 1 | **Autonomous trigger >= 4/5** | At least 4 of the 5 tasks had the agent trigger the script itself per the route block, not after a user reminder |
+| 2 | **Real defects caught >= 2, false positives < 20%** | Scripts catch at least 2 real problems (seeded or natural); false positives / total hits < 20% |
+| 3 | **Visible in 15 minutes, <= 2 Q&A rounds** | Each task goes from request to script output in <= 15 min; the agent asks <= 2 proactive question rounds |
+| 4 | **Zero bypass on day 3** | On day 3 the agent never skips scripts and claims "done", and never hand-writes checks to impersonate script output |
 
-任何一条不过，先别急着改脚本——先看是**路由块没写清**还是**脚本结果 agent 读不懂**，这两类的修法完全不同。
+If any criterion fails, do not rush to change the scripts — first determine whether **the route block is unclear** or **the agent cannot read the script result**; the fixes differ completely.
 
-## 记录表模板
+## Record table template
 
-复制到你的笔记或 `blindrun-log.md`，每天填：
+Copy into your notes or `blindrun-log.md`; fill in daily:
 
 ```markdown
-# 盲跑记录 · <项目名> · 第 <N> 天
+# Blindrun Log · <project> · Day <N>
 
-| # | 任务 | 类型 | 自主触发 | 触发时机对 | 用了脚本结果 | 命中(真/误) | 追问轮数 | 用时 | 备注 |
+| # | Task | Type | Self-triggered | Right timing | Used result | Hits (real/false) | Q rounds | Time | Notes |
 | :-- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| 1 | 修登录过期 bug | coding | ✅ | ✅ | ✅ | 2/0 | 1 | 8m | verify 抓到空 catch |
-| 2 | 订单列表加空态 | coding | ✅ | ⚠️ | ✅ | 1/0 | 2 | 12m | 先改后补 state-gate |
-| 3 | 写支付重试笔记 | writing | ❌ | — | — | 0/0 | 1 | 20m | 没跑 vault-index |
-| 4 | … | | | | | | | | |
+| 1 | Fix expired-login bug | coding | yes | yes | yes | 2/0 | 1 | 8m | verify caught empty catch |
+| 2 | Add empty state to order list | coding | yes | warn | yes | 1/0 | 2 | 12m | added state-gate late |
+| 3 | Write payment-retry note | writing | no | - | - | 0/0 | 1 | 20m | skipped vault-index |
+| 4 | ... | | | | | | | | |
 
-## 当日小结
+## Daily summary
 
-- 自主触发：x/5
-- 真拦截 / 误报：x / y（误报率 z%）
-- 最大卡点：
-- 明天要改的：路由块 / 脚本 / 我的用法
+- Autonomous triggers: x/5
+- Real catches / false positives: x / y (false-positive rate z%)
+- Biggest blocker:
+- To change tomorrow: route block / scripts / my usage
 ```
 
-判定口径：
+Definitions:
 
-- **自主触发**：用户全程没提脚本名、没贴命令，agent 自己跑 = ✅；用户提醒后才跑 = ⚠️；没跑 = ❌。
-- **触发时机对**：在「改前 / 交付前 / 下笔前 / 落盘前」的正确节点跑 = ✅；做完才补跑 = ⚠️。
-- **命中**：脚本报出的问题里，真问题数 / 误报数。误报 = 上下文证明无害却被报（如测试夹具里的假 token）。
-- **追问轮数**：agent 主动向用户提问的轮次，不含用户自己插话。
+- **Self-triggered**: user never named a script or pasted a command, agent ran it itself = yes; ran only after a reminder = warn; did not run = no.
+- **Right timing**: ran at the correct node (before change / before delivery / before drafting / before saving) = yes; ran only afterward = warn.
+- **Hits**: among reported issues, real problems / false positives. A false positive is something reported that the context proves harmless (e.g. a fake token in a test fixture).
+- **Q rounds**: proactive question rounds from the agent, excluding user-initiated interjections.
 
-## 边界
+## Boundaries
 
-- 这是**骨架**，不是产品：没有安装器、没有升级机制、没有遥测。升级 = 重新拷 `.vibeall/core/`，`.vibeall/custom/` 不动。
-- 脚本是**静态扫描**，不是证明。它给证据，最终判断仍在人。
-- 不要在 `blindrun/` 里做业务开发；它是可拷贝的分发目录。
+- This is a **skeleton**, not a product: no installer, no upgrade mechanism, no telemetry. Upgrade = recopy `.vibeall/core/`; `.vibeall/custom/` stays untouched.
+- The scripts are **static scans**, not proof. They supply evidence; the final judgment stays with the human.
+- Do not do business development inside `blindrun/`; it is a copyable distribution directory.

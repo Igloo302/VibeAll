@@ -1,98 +1,98 @@
 ---
 name: vibeall-blindrun-coding
-description: 盲跑骨架的编码 skill。当用户让 agent 改代码、加功能、修 bug，且项目里存在 .vibeall/ 与 AGENTS.md 路由块时触发。三个确定性脚本分别守住「改前存档」「交付前核验」「四态门禁」，agent 只负责判断与调度，不手写检查逻辑。计划门（≥3 文件或触碰红线）必须先出批准卡片，用户点头才动手。
+description: Coding skill for the blindrun skeleton. Use when the user asks an agent to change code, add a feature, or fix a bug, and the project has .vibeall/ plus the AGENTS.md route block. Three deterministic scripts guard "snapshot before change", "verify before delivery", and "four-state gate"; the agent makes judgments and schedules, never hand-writes the checks. A plan gate (3+ files or a red-line touch) must produce an approval card and wait for the user before any edit.
 ---
 
-# VibeAll 盲跑 · Coding
+# VibeAll Blindrun · Coding
 
-你在一台已经把 `blindrun/.vibeall/` 拷进项目的机器上工作。本 skill 只规定三件事：**什么时候跑哪个脚本、脚本结果怎么读、脚本挂了怎么办。** 写代码、做 review、Worktree 隔离这些执行动作，优先用项目已装的成熟 skill/工具；没有就用本页兜底流程。
+You are working in a project where `blindrun/.vibeall/` has already been copied in. This skill governs three things only: **when to run which script, how to read its output, and what to do when it fails.** For execution actions — writing code, review, worktree isolation — prefer mature skills/tools already installed in the project; fall back to the flow on this page when none are available.
 
-脚本路径统一以项目根为基准：`.vibeall/core/scripts/<name>.mjs`。所有脚本都是零依赖 Node 20+，JSON 走 stdout，人话摘要走 stderr，退出码 `0=通过 / 1=发现问题 / 2=脚本自身错误`。
+Script paths are relative to the project root: `.vibeall/core/scripts/<name>.mjs`. All scripts are zero-dependency Node 20+, emit JSON on stdout and a human summary on stderr, and use exit codes `0=pass / 1=problem found / 2=script error`.
 
-## 三个硬动作
+## The three hard actions
 
-### 1. 改前存档：checkpoint
+### 1. Snapshot before change: checkpoint
 
-**触发时机**：动任何源文件之前。属于 Fast-Track 的小改也要跑；触碰鉴权/支付/数据库/CI 的改动必须先跑并看 `risk`。
+**When**: before touching any source file. Run it even for small Fast-Track edits; for changes touching auth/payments/database/CI, run it and read `risk` first.
 
 ```bash
 node .vibeall/core/scripts/checkpoint.mjs --files src/a.js,src/b.tsx
-# 拟执行高危命令时把命令也带上，让脚本判风险
+# Include the intended command so the script can judge its risk.
 node .vibeall/core/scripts/checkpoint.mjs --files src/db.ts --command "npx prisma migrate deploy"
 ```
 
-读法：
-- `risk=HIGH` → 先把 `reasons` 原样念给用户，等确认再改。不要自己替用户决定「这个 rm -rf 没事」。
-- `backed_up` 缺了你打算改的文件 → 补进 `--files` 重跑，或确认它是新建文件。
-- 改坏了要回滚：`node .vibeall/core/scripts/checkpoint.mjs --restore 003`。
+How to read it:
+- `risk=HIGH` → read `reasons` back to the user verbatim and wait for confirmation. Never decide on the user's behalf that "this rm -rf is fine".
+- A file you intend to edit is missing from `backed_up` → add it to `--files` and rerun, or confirm it is a new file.
+- To roll back a bad change: `node .vibeall/core/scripts/checkpoint.mjs --restore 003`.
 
-**agent 判断分工**：脚本只负责备份与规则命中；「这个 HIGH 是否可接受」「要不要先写 Spec」由 agent 结合上下文判断，并把判断和理由告诉用户。
+**Division of judgment**: the script only backs up and matches rules. Whether a HIGH is acceptable, and whether a Spec is needed, is the agent's call; state the call and the reason to the user.
 
-### 2. 交付前核验：verify
+### 2. Verify before delivery: verify
 
-**触发时机**：声称「改完了 / 可以看了 / 提交了」之前，必须跑一次。不要用肉眼代替。
+**When**: before claiming "done / ready to look at / committed". Always run it; never substitute eyeballing.
 
 ```bash
 node .vibeall/core/scripts/verify.mjs --files src/a.js,src/b.tsx
-# 不传 --files 时默认取 git diff 的文件
+# Without --files it defaults to files in git diff
 node .vibeall/core/scripts/verify.mjs
 ```
 
-读法：
-- `red` 非空 → **不许交付**。逐条修掉或明确向用户说明为何是误报（例如测试夹具里的假 token），修完重跑。
-- `yellow` → 逐条判断：真问题就修，上下文证明无害就向用户说明一句。
-- `green` → 已通过的检查（typecheck/build），可以引用。
-- 脚本会跑 `package.json` 里的 `typecheck` / `build`（各 60s 超时）；没定义就跳过并在 stderr 说明。
+How to read it:
+- `red` non-empty → **do not deliver.** Fix each item, or explain to the user why it is a false positive (e.g. a fake token inside a test fixture), then rerun.
+- `yellow` → judge each one: fix real issues, or state why the context makes it harmless.
+- `green` → checks that passed (typecheck/build); cite them.
+- The script runs `typecheck` / `build` from `package.json` when defined (60s timeout each); otherwise it skips and says so on stderr.
 
-**agent 判断分工**：脚本给证据（file/line/message），不给结论。哪条 red 是必须修的、哪条 yellow 是夹具噪音，由 agent 判断并在回复里写清。
+**Division of judgment**: the script provides evidence (file/line/message), not conclusions. Which red is a must-fix and which yellow is fixture noise is the agent's call, stated in the reply.
 
-### 3. 四态门禁：state-gate
+### 3. Four-state gate: state-gate
 
-**触发时机**：这次改动涉及 UI 文件（组件、页面、样式相关渲染）时，交付前跑。纯后端/脚本改动不用跑。
+**When**: when the change touches UI files (components, pages, render-related styling). Run it before delivery. Pure backend/script changes do not need it.
 
 ```bash
 node .vibeall/core/scripts/state-gate.mjs --files src/components/List.tsx
 ```
 
-读法：
-- `missing` 里有 `empty` / `error` / `loading` / `truncation` → 回代码补分支，或在 Spec/回复里说明为什么该态不适用。
-- `vibe_state_switch=false` → 提醒用户挂 `?vibe_state=loading|empty|error` 调试开关；非 UI 文件脚本会降级输出 `boundary_checklist`，按清单自检。
-- 静态扫描只能证明「有分支字样」，不能证明「分支真的对」。最终仍要肉眼点一遍四态。
+How to read it:
+- `missing` contains `empty` / `error` / `loading` / `truncation` → go back and add the branch, or explain in the Spec/reply why that state does not apply.
+- `vibe_state_switch=false` → remind the user to wire the `?vibe_state=loading|empty|error` debug switch. For non-UI files the script degrades to `boundary_checklist`; self-check against it.
+- Static scanning only proves "branch keywords exist", not "the branch is correct". Still click through all four states by eye.
 
-## 计划门：先出批准卡片，再动手
+## Plan gate: approval card before edits
 
-满足任一条件即进入计划门，**禁止直接改代码**：
+Enter the plan gate when any of these holds — **do not edit code directly**:
 
-- 预计触及 ≥3 个文件；
-- 触碰鉴权/安全、支付/计费、数据库 Schema/Migration、CI/部署/环境变量、外部契约；
-- 用户已在抱怨「改 A 坏 B」「老是忘」「在同一个报错里兜圈子」。
+- expected to touch 3+ files;
+- touches auth/security, payments/billing, database schema/migration, CI/deploy/env vars, or an external contract;
+- the user is already complaining about "fixing A breaks B", "it keeps forgetting", or "looping on the same error".
 
-计划门流程：
+Plan-gate flow:
 
-1. 先跑 `checkpoint --files <预计改动文件>`，拿到风险与快照号。
-2. 在聊天里输出**批准卡片**（不是长文）：
+1. Run `checkpoint --files <expected files>` first to get the risk and snapshot id.
+2. Post an **approval card** in chat (not a long essay):
 
 ```
-### 计划门 · 待批准
-- 目标：<一句话>
-- 改动文件：<列表，标注新增/修改>
-- 关键判断：<为什么这么做，替代方案为何不选>
-- 风险：<checkpoint 的 risk / reasons，或红线触碰点>
-- 验收：verify 全绿 + state-gate 四态齐（若涉及 UI）
-- 回滚：checkpoint <snapshot_id>
-回复「批准」后开始；回复修改意见则先改计划。
+### Plan Gate · Awaiting Approval
+- Goal: <one sentence>
+- Files: <list, marking new/modified>
+- Key judgment: <why this approach; why the alternatives lose>
+- Risk: <checkpoint risk / reasons, or the red line touched>
+- Acceptance: verify all green + state-gate four states complete (if UI)
+- Rollback: checkpoint <snapshot_id>
+Reply "approve" to begin; reply with changes to revise the plan first.
 ```
 
-3. 用户明确批准后才改。批准后不再重复问；计划变更要重新出卡片。
+3. Start only after explicit approval. Do not re-ask once approved; re-issue the card if the plan changes.
 
-## 失败兜底
+## Failure fallback
 
-- 脚本退出码 `2`（自身错误）：把 stderr 原文贴给用户，**不要自己改脚本**，也不要用「大概没问题」跳过。可用等价手动动作兜底：checkpoint 失败就手动 `cp` 备份；verify 失败就手动跑 typecheck 并逐项看 diff。
-- Node 版本 <20 或脚本无法执行：告知用户，退回人工检查清单（读 diff、跑项目自己的检查命令），并在回复里注明「盲跑脚本未生效」。
-- 项目没有 `package.json` / 不是 git 仓库：脚本会降级（跳过编译检查、直接备份文件），不算失败。
+- Script exits `2` (internal error): paste stderr verbatim to the user, **do not edit the script**, and do not skip with "probably fine". Fall back to the equivalent manual action: if checkpoint fails, `cp` the files yourself; if verify fails, run typecheck manually and read the diff item by item.
+- Node < 20 or the script cannot run: tell the user, fall back to a manual checklist (read the diff, run the project's own checks), and note "blindrun scripts did not run" in the reply.
+- No `package.json` / not a git repo: the scripts degrade (skip compile check, back up files directly). That is not a failure.
 
-## 组合推荐
+## Recommended combos
 
-- **Superpowers**：管执行动作——头脑风暴、写计划、Worktree 隔离、子 Agent 编码与审查、收尾。装了就用它当执行层。
-- **GitHub Spec Kit / OpenSpec**：管 Spec 的生成、结构化与归档。项目已有其一在跑时，不要叠第二套。
-- **VibeAll 盲跑管什么**：判断与验收——什么时候跑 checkpoint/verify/state-gate、red/yellow 怎么判、计划门何时开、P0 与四态的验收口径。执行交给上面的工具，VibeAll 不重复造轮子；调不到时用本页兜底流程。
+- **Superpowers**: owns execution actions — brainstorming, planning, worktree isolation, sub-agent coding and review, wrap-up. Use it as the execution layer when installed.
+- **GitHub Spec Kit / OpenSpec**: owns Spec generation, structure, and archiving. If a project already runs one, do not stack a second.
+- **What VibeAll blindrun owns**: judgment and acceptance — when to run checkpoint/verify/state-gate, how to judge red/yellow, when the plan gate opens, the P0 and four-state acceptance bar. Execution goes to the tools above; VibeAll does not reinvent them, and the fallback flow on this page covers their absence.

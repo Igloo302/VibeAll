@@ -1,5 +1,7 @@
 # VibeAll
 
+VibeAll is a script-backed anti-footgun kit for AI creation, assembled per project type — deterministic checks and acceptance gates installed on demand into your existing agent workflow, with curated skill-combo recommendations.
+
 一套 vibe coding 工作流的田野笔记。不是最佳实践，是一个人在真实项目里踩坑后稳定下来的版本，v2.2。
 
 先把边界写死，免得误用：作者是单人开发者，同时维护多个个人项目（App、XR、桌面工具），手里有多个 AI 订阅额度池。这套流程已在真实项目落地，但样本就是这些；团队场景、多人协作同一份 Spec 的情况没有验证过。

@@ -1,86 +1,88 @@
 ---
 name: vibeall-blindrun-writing
-description: 盲跑骨架的写作 skill。当用户让 agent 写文章、笔记、公众号稿、报告，且项目里存在 .vibeall/ 与 AGENTS.md 路由块时触发。三个确定性脚本分别守住「下笔前检索」「草稿后体检」「落盘前校验」，agent 负责判断与改稿，不手写检查逻辑。涉及写入 Obsidian vault 时必须先出 diff 预览卡，用户确认后才落盘。
+description: Writing skill for the blindrun skeleton. Use when the user asks an agent to write an article, note, newsletter, or report, and the project has .vibeall/ plus the AGENTS.md route block. Three deterministic scripts guard "retrieve before drafting", "lint after drafting", and "validate before saving"; the agent makes judgments and revises, never hand-writes the checks. Any write into an Obsidian vault must show a diff preview card and wait for user confirmation.
 ---
 
-# VibeAll 盲跑 · Writing
+# VibeAll Blindrun · Writing
 
-你在一台已经把 `blindrun/.vibeall/` 拷进项目的机器上工作。本 skill 只规定三件事：**什么时候跑哪个脚本、脚本结果怎么读、脚本挂了怎么办。** 调研、成稿、润色这些执行动作，优先用项目已装的写作 skill/工具；没有就按本页流程来。
+You are working in a project where `blindrun/.vibeall/` has already been copied in. This skill governs three things only: **when to run which script, how to read its output, and what to do when it fails.** For research, drafting, and editing, prefer writing skills/tools already installed in the project; fall back to the flow on this page when none are available.
 
-脚本路径统一以项目根为基准：`.vibeall/core/scripts/<name>.mjs`。零依赖 Node 20+，JSON 走 stdout，人话摘要走 stderr，退出码 `0=通过 / 1=发现问题 / 2=脚本自身错误`。
+Script paths are relative to the project root: `.vibeall/core/scripts/<name>.mjs`. Zero-dependency Node 20+, JSON on stdout, human summary on stderr, exit codes `0=pass / 1=problem found / 2=script error`.
 
-## 三个硬动作
+## The three hard actions
 
-### 1. 下笔前检索：vault-index
+### 1. Retrieve before drafting: vault-index
 
-**触发时机**：开始写任何要引用既有知识的稿子之前。先看库里有什么，避免重复造轮子、避免引用不存在的笔记。
+**When**: before writing any piece that cites existing knowledge. See what the vault already has to avoid duplicate work and links to notes that do not exist.
 
 ```bash
-node .vibeall/core/scripts/vault-index.mjs --vault ~/Vault --topic "支付 重试"
+node .vibeall/core/scripts/vault-index.mjs --vault ~/Vault --topic "payment retry"
 ```
 
-读法：
-- `top_notes` 给出 Top5 相关笔记和精确 `[[双链名]]`。正文引用时**用脚本给的名字**，不要自己猜别名写法。
-- `cold_start=true`（笔记 <3）→ 先告诉用户「库里素材不够」，建议先沉淀再成稿，不要硬编。
-- 命中为空 → 说明主题在库里没有积累，向用户确认是新建主题还是换关键词。
+How to read it:
+- `top_notes` gives the Top 5 related notes and exact `[[wikilink names]]`. When citing in the draft, **use the names the script returns**; do not guess alias spellings.
+- `cold_start=true` (fewer than 3 notes) → tell the user "not enough material in the vault" and suggest gathering first; do not invent.
+- No matches → the topic has no prior material; confirm with the user whether this is a new topic or a different keyword.
 
-**agent 判断分工**：脚本按关键词打分排序，不理解语义。哪几篇真的该读、哪些只是字面命中，由 agent 判断；读完再动笔。
+**Division of judgment**: the script ranks by keywords and does not understand meaning. Which notes are actually worth reading, and which are mere string matches, is the agent's call; read before writing.
 
-### 2. 草稿后体检：prose-lint
+### 2. Lint after drafting: prose-lint
 
-**触发时机**：初稿写完、给用户看之前。每一次都跑，不要凭感觉。
+**When**: after the first draft, before showing it to the user. Every time; do not rely on feel.
 
 ```bash
 node .vibeall/core/scripts/prose-lint.mjs --file drafts/post.md
+# Chinese drafts: pass --lang zh (default is the English lexicon)
+node .vibeall/core/scripts/prose-lint.mjs --file drafts/post.zh.md --lang zh
 ```
 
-读法：
-- `cliches`：AI 套话（总而言之/值得注意的是/赋能/一把双刃剑/在当今……时代等）。逐条改写成人话，不要只删词。
-- `structure`：加粗密度过高、段落长度过于均一。按提示拆句、调节奏。
-- `unsourced_data`：百分比/年份/「研究表明」同段没有来源。补链接或改成不确定表述。
-- `yellow` 是建议不是禁令：引用体、清单体可以合理保留；保留时向用户说明原因。
+How to read it:
+- `cliches`: AI clichés (delve, tapestry, it's worth noting, in today's fast-paced world, furthermore, unlock, leverage, game-changer, dive deep, etc.). Rewrite each into plain language; do not just delete words.
+- `structure`: bold density too high, paragraph lengths too uniform. Split sentences and adjust rhythm per the hint.
+- `unsourced_data`: percentages/years/"research shows" in a paragraph with no source. Add a link or soften the claim.
+- `yellow` is advisory, not a ban: quotes and list formats may keep it legitimately; if kept, tell the user why.
 
-**agent 判断分工**：脚本只标位置和类型；「这句是不是套话」「这个数据有没有来源」由 agent 结合上下文判断并改写。
+**Division of judgment**: the script marks locations and types; whether a sentence is a cliché and whether data has a source is the agent's call, and the agent does the rewrite.
 
-### 3. 落盘前校验：vault-lint
+### 3. Validate before saving: vault-lint
 
-**触发时机**：要把稿子写进 Obsidian vault（新建或覆盖既有笔记）之前。**必须**先跑，再走 diff 预览卡。
+**When**: before writing a draft into the Obsidian vault (new or overwrite). **Must** run first, then show the diff preview card.
 
 ```bash
-node .vibeall/core/scripts/vault-lint.mjs --vault ~/Vault --file ~/Vault/支付重试.md
+node .vibeall/core/scripts/vault-lint.mjs --vault ~/Vault --file ~/Vault/payment-retry.md
 ```
 
-读法：
-- `frontmatter.issues` 非空（Tab 缩进、重复字段、引号未闭合等）→ 先修 YAML 再落盘。脚本保守解析，`unknown_fields_preserved` 里的字段一律保留，不要删。
-- `links.broken` 非空 → 这些是**臆造/断链**。改成真实笔记名，或删掉链接；不要保留指向不存在笔记的双链。
-- `orphans` / `reverse_link_candidates` → 孤岛笔记值得补链；候选 2–3 篇可作为「相关阅读」加进正文。
-- 脚本会先把原文件备份到 `.vibeall/snapshots/vault-<时间戳>/`，落盘坏了可从这里还原。
+How to read it:
+- `frontmatter.issues` non-empty (Tab indentation, duplicate fields, unclosed quotes) → fix the YAML before saving. Parsing is conservative; everything in `unknown_fields_preserved` must be kept, never deleted.
+- `links.broken` non-empty → these are **fabricated/broken links**. Rename to real notes or remove the link; do not keep wikilinks to notes that do not exist.
+- `orphans` / `reverse_link_candidates` → orphan notes deserve links; the 2–3 candidates can be added as "related reading".
+- The script backs up the original to `.vibeall/snapshots/vault-<timestamp>/` first; restore from there if a save goes wrong.
 
-## diff 预览卡：写入前必须确认
+## Diff preview card: confirm before writing
 
-任何会**新建或覆盖** vault 笔记的动作，落盘前在聊天里输出预览卡，等用户确认：
+Any action that **creates or overwrites** a vault note must show a preview card in chat before saving, and wait for confirmation:
 
 ```
-### Diff 预览 · 待确认
-- 文件：<vault 路径>（新建 / 覆盖）
-- 备份：<vault-lint 返回的 backup 路径，或「新建无备份」>
-- Frontmatter：<字段变化，保留的未知字段列出>
-- 双链：新增 [[a]]、[[b]]；移除 [[c]]
-- 正文变化：+<新增行数> / -<删除行数>
-- 预览：<前 5 行或关键段落的代码块>
-确认后写入；回复修改意见则先改稿。
+### Diff Preview · Awaiting Confirmation
+- File: <vault path> (new / overwrite)
+- Backup: <backup path from vault-lint, or "new file, no backup">
+- Frontmatter: <field changes; list preserved unknown fields>
+- Links: add [[a]], [[b]]; remove [[c]]
+- Body: +<added lines> / -<removed lines>
+- Preview: <first 5 lines or the key paragraph in a code block>
+Reply to confirm and write; reply with changes to revise first.
 ```
 
-用户确认后才写文件。新建笔记也走这张卡，让用户知道会落在哪里。
+Write only after confirmation. New notes also go through this card so the user knows where they land.
 
-## 失败兜底
+## Failure fallback
 
-- 脚本退出码 `2`：贴 stderr 原文给用户，不要改脚本、不要静默跳过。手动兜底：vault-index 失败就手动搜库；prose-lint 失败就人工通读找套话；vault-lint 失败就先 `cp` 备份再写入，并在回复里注明「落盘校验未生效」。
-- `--vault` 路径不存在或不是目录：向用户要正确路径，不要猜。
-- 非 Obsidian 场景（纯 Markdown 目录）：vault-index/vault-lint 仍可用，只是双链与 aliases 的收益变小；按脚本输出处理即可。
+- Script exits `2`: paste stderr verbatim to the user; do not edit the script or silently skip. Manual fallback: if vault-index fails, search the vault by hand; if prose-lint fails, read the draft for clichés manually; if vault-lint fails, `cp` a backup before writing and note "save validation did not run" in the reply.
+- `--vault` path missing or not a directory: ask the user for the correct path; do not guess.
+- Non-Obsidian setup (a plain Markdown folder): vault-index/vault-lint still work, though wikilinks and aliases add less value; follow the script output.
 
-## 组合推荐
+## Recommended combos
 
-- **Superpowers**：管执行动作——头脑风暴、提纲、草稿、审稿循环。装了就用它当执行层。
-- **GitHub Spec Kit / OpenSpec**：管结构化写作的 Spec/大纲生成与归档；已有其一在跑就不叠第二套。
-- **VibeAll 盲跑管什么**：判断与验收——下笔前查什么、草稿哪些提示必须改、断链与 YAML 问题如何处置、写入前的 diff 预览卡。执行交给上面的工具，VibeAll 不重复造轮子；调不到时用本页兜底流程。
+- **Superpowers**: owns execution actions — brainstorming, outlining, drafting, review loops. Use it as the execution layer when installed.
+- **GitHub Spec Kit / OpenSpec**: owns Spec/outline generation and archiving for structured writing; if one is already running, do not stack a second.
+- **What VibeAll blindrun owns**: judgment and acceptance — what to look up before drafting, which hints must be fixed, how to handle broken links and YAML issues, and the diff preview card before writing. Execution goes to the tools above; VibeAll does not reinvent them, and the fallback flow on this page covers their absence.

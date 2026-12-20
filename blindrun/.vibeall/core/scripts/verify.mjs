@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // VibeAll blindrun · verify.mjs
-// 交付前核验：跑 typecheck/build（若 package.json 有定义）、扫密钥裸奔、
-// 反造假启发式、本地 import 与 process.env 死链。零依赖，Node 20+。
+// Pre-delivery verification: run typecheck/build when defined in package.json, scan for
+// exposed secrets, apply anti-fake heuristics, and detect dead local imports and
+// process.env references. Zero dependencies, Node 20+.
 //
-// 用法：
+// Usage:
 //   node .vibeall/core/scripts/verify.mjs --files src/a.js,src/b.tsx
-//   node .vibeall/core/scripts/verify.mjs            # 默认取 git diff 文件
+//   node .vibeall/core/scripts/verify.mjs            # defaults to files in git diff
 //
-// 退出码：0 通过 / 1 发现问题（red 非空）/ 2 脚本自身错误
+// Exit codes: 0 pass / 1 problem found (red non-empty) / 2 script error
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -84,50 +85,49 @@ function runScript(cwd, name) {
       (err, stdout, stderr) => {
         if (err) {
           const msg = (stderr || stdout || err.message || '').toString().trim();
-          resolve({ ok: false, message: `npm run ${name} 失败：${msg.split('\n').slice(-6).join(' | ')}` });
+          resolve({ ok: false, message: `npm run ${name} failed: ${msg.split('\n').slice(-6).join(' | ')}` });
         } else {
-          resolve({ ok: true, message: `npm run ${name} 通过` });
+          resolve({ ok: true, message: `npm run ${name} passed` });
         }
       }
     );
-    // 兜底：进程被 timeout 杀掉
-    child.on('error', (e) => resolve({ ok: false, message: `npm run ${name} 无法启动：${e.message}` }));
+    child.on('error', (e) => resolve({ ok: false, message: `npm run ${name} could not start: ${e.message}` }));
   });
 }
 
 const SECRET_RULES = [
-  { re: /\bsk-[A-Za-z0-9]{16,}\b/, message: '疑似 OpenAI/兼容服务密钥（sk- 开头明文）' },
-  { re: /\bAKIA[0-9A-Z]{16}\b/, message: '疑似 AWS Access Key ID 明文' },
-  { re: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/, message: '疑似 GitHub Token 明文' },
-  { re: /\b(xox[baprs]-[A-Za-z0-9-]{10,})\b/, message: '疑似 Slack Token 明文' },
-  { re: /\bAIza[0-9A-Za-z_-]{30,}\b/, message: '疑似 Google API Key 明文' },
+  { re: /\bsk-[A-Za-z0-9]{16,}\b/, message: 'possible OpenAI-compatible API key (plaintext sk- prefix)' },
+  { re: /\bAKIA[0-9A-Z]{16}\b/, message: 'possible AWS Access Key ID in plaintext' },
+  { re: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/, message: 'possible GitHub token in plaintext' },
+  { re: /\b(xox[baprs]-[A-Za-z0-9-]{10,})\b/, message: 'possible Slack token in plaintext' },
+  { re: /\bAIza[0-9A-Za-z_-]{30,}\b/, message: 'possible Google API key in plaintext' },
   {
     re: /(token|secret|api[_-]?key|password|passwd|private[_-]?key)\s*[:=]\s*['"][^'"\n]{8,}['"]/i,
-    message: '疑似硬编码 token/secret/password 赋值',
+    message: 'possible hardcoded token/secret/password assignment',
   },
 ];
 
 const FAKE_RULES = [
   {
     re: /catch\s*\([^)]*\)\s*\{\s*\/\/\s*(ignore|swallow|todo|pass)/i,
-    message: 'catch 里注释掉错误（静默吞报错）',
+    message: 'error commented out inside catch (silently swallowed)',
     level: 'red',
   },
   {
     re: /(simulate|fake|mock|placeholder)\s*(load|loading|delay|async|request|fetch|api)/i,
-    message: '疑似假异步/假请求注释或命名',
+    message: 'possible fake async / fake request comment or name',
     level: 'red',
   },
-  { re: /\b(TODO|FIXME|XXX|HACK)\b/, message: 'TODO/FIXME 残留', level: 'yellow' },
-  { re: /\b(mock|placeholder|dummy|lorem ipsum)\b/i, message: 'mock/placeholder 残留，确认是否应交付', level: 'yellow' },
+  { re: /\b(TODO|FIXME|XXX|HACK)\b/, message: 'TODO/FIXME left behind', level: 'yellow' },
+  { re: /\b(mock|placeholder|dummy|lorem ipsum)\b/i, message: 'mock/placeholder left behind; confirm it should ship', level: 'yellow' },
   {
     re: /localStorage\.(setItem|getItem)\s*\(/,
-    message: '使用 localStorage 存业务数据：确认它不是冒充后端持久化（黄灯需结合上下文）',
+    message: 'business data in localStorage: check it is not faking backend persistence (yellow, needs context)',
     level: 'yellow',
   },
   {
     re: /setTimeout\s*\([^)]*,\s*(\d{3,})\s*\)/,
-    message: 'setTimeout 长延时：确认不是在模拟加载/假异步',
+    message: 'long setTimeout: check it is not simulating a loading/fake async delay',
     level: 'yellow',
   },
 ];
@@ -143,11 +143,11 @@ function scanLines(rel, content) {
   const yellow = [];
   const lines = content.split(/\r?\n/);
 
-  // 空 catch 可能跨行（catch (e) {\n}），单独做全文扫描。
+  // Empty catch may span lines (catch (e) {\n}), so scan the whole content separately.
   const emptyCatch = /catch\s*(?:\([^)]*\))?\s*\{\s*(?:\/\/[^\n]*)?\s*\}/g;
   let cm;
   while ((cm = emptyCatch.exec(content))) {
-    red.push({ file: rel, line: lineOfIndex(content, cm.index), message: '空 catch：吞掉报错' });
+    red.push({ file: rel, line: lineOfIndex(content, cm.index), message: 'empty catch: swallows the error' });
   }
 
   for (let i = 0; i < lines.length; i++) {
@@ -225,9 +225,9 @@ async function scanImportsAndEnv(fileAbs, rel, content, envKeys) {
     importRe.lastIndex = 0;
     while ((m = importRe.exec(line))) {
       const spec = m[1];
-      if (!(spec.startsWith('.') || spec.startsWith('/'))) continue; // 只查本地路径
+      if (!(spec.startsWith('.') || spec.startsWith('/'))) continue; // only local paths
       const ok = await existsAny(resolveImport(fileAbs, spec));
-      if (!ok) red.push({ file: rel, line: i + 1, message: `本地 import 死链：${spec} 解析不到文件` });
+      if (!ok) red.push({ file: rel, line: i + 1, message: `dead local import: ${spec} resolves to no file` });
     }
     envRe.lastIndex = 0;
     while ((m = envRe.exec(line))) {
@@ -237,7 +237,7 @@ async function scanImportsAndEnv(fileAbs, rel, content, envKeys) {
       yellow.push({
         file: rel,
         line: i + 1,
-        message: `process.env.${key} 在 .env/.env.example 中找不到定义，确认运行时已提供`,
+        message: `process.env.${key} is not defined in .env/.env.example; confirm it is provided at runtime`,
       });
     }
   }
@@ -247,7 +247,7 @@ async function scanImportsAndEnv(fileAbs, rel, content, envKeys) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    say('用法: verify.mjs [--files a.js,b.tsx]');
+    say('Usage: verify.mjs [--files a.js,b.tsx]');
     out({ usage: 'verify.mjs [--files <csv>]' });
     return 0;
   }
@@ -256,7 +256,7 @@ async function main() {
   const yellow = [];
   const green = [];
 
-  // 1. package.json 脚本
+  // 1. package.json scripts
   const pkg = await findPackageJson();
   if (pkg) {
     const scripts = (pkg.json && pkg.json.scripts) || {};
@@ -268,13 +268,13 @@ async function main() {
       say(`[${r.ok ? 'PASS' : 'FAIL'}] ${r.message}`);
     }
     if (!scripts.typecheck && !scripts.build) {
-      say('package.json 未定义 typecheck/build 脚本，跳过编译检查。');
+      say('package.json defines no typecheck/build script; skipping compile check.');
     }
   } else {
-    say('未找到 package.json，跳过 typecheck/build。');
+    say('No package.json found; skipping typecheck/build.');
   }
 
-  // 2. 待检文件
+  // 2. Files to inspect
   let files = (args.files || '').split(',').map((s) => s.trim()).filter(Boolean);
   if (!files.length) files = await gitDiffFiles();
   files = files.filter((f) => CODE_EXT.has(path.extname(f).toLowerCase()));
@@ -285,7 +285,7 @@ async function main() {
     try {
       content = await fs.readFile(path.resolve(ROOT, rel), 'utf8');
     } catch {
-      yellow.push({ file: rel, line: 1, message: '文件读取失败（可能已删除）' });
+      yellow.push({ file: rel, line: 1, message: 'could not read file (possibly deleted)' });
       continue;
     }
     const a = scanLines(rel, content);
@@ -296,7 +296,7 @@ async function main() {
     yellow.push(...b.yellow);
   }
 
-  say(`核验 ${files.length} 个文件：red ${red.length} / yellow ${yellow.length}。`);
+  say(`Verified ${files.length} file(s): red ${red.length} / yellow ${yellow.length}.`);
   out({ red, yellow, green });
   return red.length ? 1 : 0;
 }
@@ -304,7 +304,7 @@ async function main() {
 main()
   .then((code) => process.exit(code))
   .catch((e) => {
-    say(`verify 自身错误：${e && e.stack ? e.stack : e}`);
+    say(`verify internal error: ${e && e.stack ? e.stack : e}`);
     out({ error: String(e && e.message ? e.message : e) });
     process.exit(2);
   });

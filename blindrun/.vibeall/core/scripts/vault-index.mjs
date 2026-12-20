@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // VibeAll blindrun · vault-index.mjs
-// 下笔前检索：扫描 Obsidian vault 的 .md，提取文件名/aliases/tags/Frontmatter，
-// 按主题关键词排序输出 Top5 相关笔记与精确 [[双链名]]。零依赖，Node 20+。
+// Pre-writing retrieval: scan an Obsidian vault's .md files, extract filename/aliases/
+// tags/frontmatter fields, rank the Top 5 notes for a topic, and return exact
+// [[wikilink names]]. Zero dependencies, Node 20+.
 //
-// 用法：node .vibeall/core/scripts/vault-index.mjs --vault ~/Vault --topic "支付 重试"
-// 退出码：0 完成（含 cold_start）/ 2 脚本自身错误
+// Usage: node .vibeall/core/scripts/vault-index.mjs --vault ~/Vault --topic "payment retry"
+// Exit codes: 0 done (including cold_start) / 2 script error
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -42,7 +43,8 @@ async function walk(dir, acc) {
   }
 }
 
-// 保守解析 Frontmatter：只认首块 --- ... ---，取 key: value 与简单列表。
+// Conservative frontmatter parse: only the first --- ... --- block; key: value and
+// simple list items. Unknown fields are kept as-is.
 function parseFrontmatter(content) {
   const fm = {};
   let body = content;
@@ -108,20 +110,20 @@ function scoreNote(note, tokens) {
   for (const t of tokens) {
     if (title.includes(t)) {
       score += 6;
-      hits.push(`标题:${t}`);
+      hits.push(`title:${t}`);
     }
     if (aliases.some((a) => a.includes(t))) {
       score += 4;
-      hits.push(`别名:${t}`);
+      hits.push(`alias:${t}`);
     }
     if (tags.some((x) => x.includes(t))) {
       score += 3;
-      hits.push(`标签:${t}`);
+      hits.push(`tag:${t}`);
     }
     const occurrences = body.split(t).length - 1;
     if (occurrences > 0) {
       score += Math.min(occurrences, 5);
-      hits.push(`正文x${occurrences}`);
+      hits.push(`body x${occurrences}`);
     }
   }
   return { score, hits };
@@ -130,12 +132,12 @@ function scoreNote(note, tokens) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    say('用法: vault-index.mjs --vault <路径> --topic <关键词>');
+    say('Usage: vault-index.mjs --vault <path> --topic <keyword>');
     out({ usage: 'vault-index.mjs --vault <path> --topic <keyword>' });
     return 0;
   }
   if (!args.vault || !args.topic) {
-    say('缺少 --vault 或 --topic。');
+    say('Missing --vault or --topic.');
     out({ error: 'missing --vault/--topic' });
     return 2;
   }
@@ -144,12 +146,12 @@ async function main() {
   try {
     stat = await fs.stat(vaultAbs);
   } catch {
-    say(`vault 不存在：${vaultAbs}`);
+    say(`Vault does not exist: ${vaultAbs}`);
     out({ error: 'vault not found', vault: args.vault });
     return 2;
   }
   if (!stat.isDirectory()) {
-    say(`vault 不是目录：${vaultAbs}`);
+    say(`Vault is not a directory: ${vaultAbs}`);
     out({ error: 'vault not a directory' });
     return 2;
   }
@@ -201,8 +203,8 @@ async function main() {
 
   const coldStart = notes.length < 3;
   say(
-    `vault 共 ${notes.length} 篇笔记，主题「${args.topic}」命中 ${ranked.length} 篇。` +
-      (coldStart ? ' 笔记 <3，cold_start=true：先沉淀再引用。' : '')
+    `Vault has ${notes.length} note(s); topic "${args.topic}" matched ${ranked.length}.` +
+      (coldStart ? ' Fewer than 3 notes, cold_start=true: gather material before citing.' : '')
   );
   out({
     vault: vaultAbs,
@@ -218,7 +220,7 @@ async function main() {
 main()
   .then((code) => process.exit(code))
   .catch((e) => {
-    say(`vault-index 自身错误：${e && e.stack ? e.stack : e}`);
+    say(`vault-index internal error: ${e && e.stack ? e.stack : e}`);
     out({ error: String(e && e.message ? e.message : e) });
     process.exit(2);
   });

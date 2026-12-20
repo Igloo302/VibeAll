@@ -1,84 +1,84 @@
 {
   "name": "vibeall-blindrun",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "stage": "blindrun-skeleton",
-  "description": "VibeAll 72 小时盲跑骨架：手动落盘的 .vibeall/ + AGENTS.md 路由块，两条 skill、六个零依赖确定性脚本。",
+  "description": "VibeAll 72-hour blindrun skeleton: a manual drop-in .vibeall/ plus AGENTS.md route block, with two skills and six zero-dependency deterministic scripts.",
   "node": ">=20",
   "skills": [
     {
       "name": "vibeall-blindrun-coding",
       "path": "core/skills/coding/SKILL.md",
-      "triggers": ["改代码", "加功能", "修 bug", "重构", "动构建/依赖/配置"],
+      "triggers": ["change code", "add feature", "fix bug", "refactor", "touch build/deps/config"],
       "scripts": ["checkpoint.mjs", "verify.mjs", "state-gate.mjs"]
     },
     {
       "name": "vibeall-blindrun-writing",
       "path": "core/skills/writing/SKILL.md",
-      "triggers": ["写文章", "写笔记", "写报告", "写入 Obsidian vault"],
+      "triggers": ["write article", "write note", "write report", "write into Obsidian vault"],
       "scripts": ["vault-index.mjs", "prose-lint.mjs", "vault-lint.mjs"]
     }
   ],
   "scripts": [
     {
       "name": "checkpoint.mjs",
-      "sha256": "94e74faff89bc70b04148f8f39beedd4eab8df6a48e9ab6b62fde2eb3658c23c",
+      "sha256": "d230807d748cebbc308cd6201ac5eaeb8df913aefc79a2d99c8d6e6428f839f5",
       "skill": "coding",
       "usage": "--files <csv> [--command <cmd>] | --restore <snapshot_id>",
-      "exit_codes": { "0": "存档完成", "1": "risk=HIGH", "2": "脚本自身错误" }
+      "exit_codes": { "0": "snapshot saved", "1": "risk=HIGH", "2": "script error" }
     },
     {
       "name": "verify.mjs",
-      "sha256": "1f7981077720d2ed3c585079e6544ab64d32bbbf321dd470134a95afccbf64df",
+      "sha256": "1174c66c43b85cf433e63e1358fe628521f23290bea865483b9cd3209995fdd2",
       "skill": "coding",
-      "usage": "--files <csv>（缺省取 git diff）",
-      "exit_codes": { "0": "通过", "1": "red 非空", "2": "脚本自身错误" }
+      "usage": "--files <csv> (defaults to git diff)",
+      "exit_codes": { "0": "pass", "1": "red non-empty", "2": "script error" }
     },
     {
       "name": "state-gate.mjs",
-      "sha256": "5467b4b0574814613a797078943c0195254742e363b0c57f46a38cc8f87994de",
+      "sha256": "903413a6f9c736fe702ebb3469a7555561f473768d9b92b92078a944abc4d3f2",
       "skill": "coding",
       "usage": "--files <csv>",
-      "exit_codes": { "0": "四态齐且挂了调试开关", "1": "缺失四态或调试开关", "2": "脚本自身错误" }
+      "exit_codes": { "0": "four states covered and debug switch wired", "1": "missing state or debug switch", "2": "script error" }
     },
     {
       "name": "vault-index.mjs",
-      "sha256": "6604c342415120e71668bb5abb6b550969a1b518b6805798ff9166fb2aa7edc5",
+      "sha256": "5fde3c070f21405dbf9047794f0cb1f4eab8f6d8129cf2e8eb194631eaa5d79b",
       "skill": "writing",
       "usage": "--vault <path> --topic <keyword>",
-      "exit_codes": { "0": "完成（含 cold_start）", "2": "脚本自身错误" }
+      "exit_codes": { "0": "done (including cold_start)", "2": "script error" }
     },
     {
       "name": "prose-lint.mjs",
-      "sha256": "de08863c1f4f29cf7ac73b30c44012aea21a32de27757535494bef4131ad0f55",
+      "sha256": "242fd7bba668366b28b525ad4d9686775509b1ad1d28c55dc05ec893a8aa2da6",
       "skill": "writing",
-      "usage": "--file <draft>",
-      "exit_codes": { "0": "无命中", "1": "有命中", "2": "脚本自身错误" }
+      "usage": "--file <draft> [--lang en|zh] (default en)",
+      "exit_codes": { "0": "clean", "1": "issues found", "2": "script error" }
     },
     {
       "name": "vault-lint.mjs",
-      "sha256": "008411479a41f372479c7b726da0c2b19a3ed04a01b2ef1682b9781bfb9f0906",
+      "sha256": "44622c8c69cb744f6322b6b083ba448afade92b62eb528ee517236102d7cab60",
       "skill": "writing",
       "usage": "--vault <path> --file <note>",
-      "exit_codes": { "0": "通过", "1": "坏 YAML 或断链", "2": "脚本自身错误" }
+      "exit_codes": { "0": "pass", "1": "bad YAML or broken links", "2": "script error" }
     }
   ],
   "layering": {
     "core": {
       "path": "core/",
-      "owner": "VibeAll 官方",
-      "policy": "升级时整体覆盖，不手改；改动会丢失。"
+      "owner": "VibeAll upstream",
+      "policy": "Overwritten on upgrade; do not edit by hand, changes are lost."
     },
     "custom": {
       "path": "custom/",
-      "owner": "项目/用户",
-      "policy": "升级不碰；放项目自定义规则、词库、脚本。"
+      "owner": "project/user",
+      "policy": "Preserved across upgrades; holds project rules, lexicons, and scripts."
     }
   },
   "install": {
     "mode": "manual",
     "steps": [
       "cp -R blindrun/.vibeall <project>/.vibeall",
-      "把 blindrun/AGENTS-route-block.md 的受控块贴进项目 AGENTS.md"
+      "paste the controlled block from blindrun/AGENTS-route-block.md into the project AGENTS.md"
     ],
     "not_included": ["scan", "apply", "uninstall"]
   }

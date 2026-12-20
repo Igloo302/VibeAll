@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // VibeAll blindrun · checkpoint.mjs
-// 改前存档：把待改文件备份到 .vibeall/snapshots/<序号>/，能读 git 时记录 HEAD。
-// 同时对待改路径与拟执行命令做高危扫描。零依赖，Node 20+。
+// Pre-change snapshot: back up the files about to be edited into .vibeall/snapshots/<n>/,
+// and record HEAD when git is available. Also scans target paths and the intended
+// command for high-risk operations. Zero dependencies, Node 20+.
 //
-// 用法：
+// Usage:
 //   node .vibeall/core/scripts/checkpoint.mjs --files src/a.js,src/b.js [--command "git rebase -i"]
 //   node .vibeall/core/scripts/checkpoint.mjs --restore 001
 //
-// 退出码：0 通过 / 1 发现问题（risk=HIGH）/ 2 脚本自身错误
+// Exit codes: 0 pass / 1 problem found (risk=HIGH) / 2 script error
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -81,36 +82,36 @@ async function nextSeq() {
 }
 
 const HIGH_PATH = [
-  { re: /(^|[\\/])\.env(\.|$)/i, why: '.env 环境变量文件' },
-  { re: /(\.pem|\.key|\.p12|\.pfx)$/i, why: '证书/私钥文件' },
-  { re: /(^|[\\/])id_(rsa|ed25519|ecdsa)(\.|$)/i, why: 'SSH 私钥' },
-  { re: /(secret|credential|apikey|api-key|token)/i, why: '疑似密钥/凭据文件' },
-  { re: /(^|[\\/])(auth|oauth|login|session)[\\/]/i, why: '鉴权路径' },
-  { re: /(^|[\\/])(pay|payment|billing|checkout|invoice)[\\/]/i, why: '支付/计费路径' },
-  { re: /(^|[\\/])(migrations?|schema\.(sql|prisma))[\\/]/i, why: '数据库迁移/Schema 路径' },
+  { re: /(^|[\\/])\.env(\.|$)/i, why: 'environment file (.env)' },
+  { re: /(\.pem|\.key|\.p12|\.pfx)$/i, why: 'certificate / private key file' },
+  { re: /(^|[\\/])id_(rsa|ed25519|ecdsa)(\.|$)/i, why: 'SSH private key' },
+  { re: /(secret|credential|apikey|api-key|token)/i, why: 'likely secret / credential file' },
+  { re: /(^|[\\/])(auth|oauth|login|session)[\\/]/i, why: 'auth-related path' },
+  { re: /(^|[\\/])(pay|payment|billing|checkout|invoice)[\\/]/i, why: 'payment / billing path' },
+  { re: /(^|[\\/])(migrations?|schema\.(sql|prisma))[\\/]/i, why: 'database migration / schema path' },
 ];
 
 const HIGH_CMD = [
-  { re: /\bdrop\s+(table|database|schema)\b/i, why: '删表语句' },
-  { re: /\btruncate\s+table\b/i, why: '清表语句' },
-  { re: /\bdelete\s+from\b/i, why: 'delete from 语句' },
-  { re: /\b(migrate|migration|prisma\s+migrate|alembic)\b/i, why: '迁移命令' },
-  { re: /\brm\s+-[a-z]*r[a-z]*f|\brm\s+-[a-z]*f[a-z]*r\b/i, why: 'rm -rf 递归强删' },
+  { re: /\bdrop\s+(table|database|schema)\b/i, why: 'DROP TABLE / DATABASE statement' },
+  { re: /\btruncate\s+table\b/i, why: 'TRUNCATE TABLE statement' },
+  { re: /\bdelete\s+from\b/i, why: 'DELETE FROM statement' },
+  { re: /\b(migrate|migration|prisma\s+migrate|alembic)\b/i, why: 'migration command' },
+  { re: /\brm\s+-[a-z]*r[a-z]*f|\brm\s+-[a-z]*f[a-z]*r\b/i, why: 'rm -rf recursive delete' },
   { re: /\breset\s+--hard\b/i, why: 'git reset --hard' },
-  { re: /\bpush\s+.*--force\b|\bpush\s+-f\b/i, why: '强制推送' },
-  { re: /\bgit\s+clean\s+-[a-z]*f/i, why: 'git clean 强删未跟踪文件' },
+  { re: /\bpush\s+.*--force\b|\bpush\s+-f\b/i, why: 'force push' },
+  { re: /\bgit\s+clean\s+-[a-z]*f/i, why: 'git clean force delete of untracked files' },
 ];
 
 function scanRisk(files, command) {
   const reasons = [];
   for (const f of files) {
     for (const p of HIGH_PATH) {
-      if (p.re.test(f)) reasons.push(`文件命中高危：${f}（${p.why}）`);
+      if (p.re.test(f)) reasons.push(`path hit high-risk: ${f} (${p.why})`);
     }
   }
   if (command) {
     for (const p of HIGH_CMD) {
-      if (p.re.test(command)) reasons.push(`命令命中高危：${p.why} → ${command}`);
+      if (p.re.test(command)) reasons.push(`command hit high-risk: ${p.why} -> ${command}`);
     }
   }
   return { risk: reasons.length ? 'HIGH' : 'LOW', reasons };
@@ -122,8 +123,8 @@ async function doCheckpoint(args) {
     .map((s) => s.trim())
     .filter(Boolean);
   if (!files.length) {
-    say('缺少 --files（逗号分隔路径），未做任何备份。');
-    out({ snapshot_id: null, backed_up: [], risk: 'UNKNOWN', reasons: ['未提供 --files'] });
+    say('Missing --files (comma-separated paths); nothing was backed up.');
+    out({ snapshot_id: null, backed_up: [], risk: 'UNKNOWN', reasons: ['no --files provided'] });
     return 2;
   }
 
@@ -139,15 +140,15 @@ async function doCheckpoint(args) {
   const missing = [];
   for (const rel of files) {
     const abs = path.resolve(ROOT, rel);
-    // 不允许跳出项目目录
+    // Never escape the project directory.
     if (!abs.startsWith(ROOT + path.sep) && abs !== ROOT) {
-      missing.push({ file: rel, reason: '路径在项目目录之外，已跳过' });
+      missing.push({ file: rel, reason: 'path is outside the project directory; skipped' });
       continue;
     }
     try {
       const stat = await fs.stat(abs);
       if (!stat.isFile()) {
-        missing.push({ file: rel, reason: '不是普通文件' });
+        missing.push({ file: rel, reason: 'not a regular file' });
         continue;
       }
       const dest = path.join(snapDir, 'files', rel);
@@ -155,7 +156,7 @@ async function doCheckpoint(args) {
       await fs.copyFile(abs, dest);
       backedUp.push(rel);
     } catch (e) {
-      if (e.code === 'ENOENT') missing.push({ file: rel, reason: '文件不存在（可能是新建）' });
+      if (e.code === 'ENOENT') missing.push({ file: rel, reason: 'file does not exist (may be new)' });
       else throw e;
     }
   }
@@ -175,8 +176,12 @@ async function doCheckpoint(args) {
   };
   await fs.writeFile(path.join(snapDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n', 'utf8');
 
-  say(`快照 ${seq} 已存：备份 ${backedUp.length}/${files.length} 个文件${git ? `，HEAD ${String(head).slice(0, 8)}` : '（非 git 仓库）'}。`);
-  if (risk === 'HIGH') say(`风险 HIGH：${reasons.length} 条，建议人工确认后再改。`);
+  say(
+    `Snapshot ${seq} saved: backed up ${backedUp.length}/${files.length} file(s)` +
+      (git ? `, HEAD ${String(head).slice(0, 8)}` : ' (not a git repo)') +
+      '.'
+  );
+  if (risk === 'HIGH') say(`Risk HIGH: ${reasons.length} reason(s); confirm before editing.`);
 
   out({ snapshot_id: seq, backed_up: backedUp, risk, reasons, head: head ? head.slice(0, 12) : null, missing });
   return risk === 'HIGH' ? 1 : 0;
@@ -188,7 +193,7 @@ async function doRestore(id) {
   try {
     meta = JSON.parse(await fs.readFile(path.join(snapDir, 'meta.json'), 'utf8'));
   } catch {
-    say(`找不到快照 ${id}。`);
+    say(`Snapshot ${id} not found.`);
     out({ restored: [], snapshot_id: id, error: 'snapshot not found' });
     return 2;
   }
@@ -205,7 +210,7 @@ async function doRestore(id) {
       failed.push({ file: rel, reason: e.message });
     }
   }
-  say(`快照 ${id} 已还原 ${restored.length} 个文件。`);
+  say(`Snapshot ${id} restored ${restored.length} file(s).`);
   out({ restored, failed, snapshot_id: id });
   return failed.length ? 1 : 0;
 }
@@ -213,7 +218,7 @@ async function doRestore(id) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    say('用法: checkpoint.mjs --files a.js,b.js [--command "..."] | --restore <id>');
+    say('Usage: checkpoint.mjs --files a.js,b.js [--command "..."] | --restore <id>');
     out({ usage: 'checkpoint.mjs --files <csv> [--command <cmd>] | --restore <id>' });
     return 0;
   }
@@ -224,7 +229,7 @@ async function main() {
 main()
   .then((code) => process.exit(code))
   .catch((e) => {
-    say(`checkpoint 自身错误：${e && e.stack ? e.stack : e}`);
+    say(`checkpoint internal error: ${e && e.stack ? e.stack : e}`);
     out({ error: String(e && e.message ? e.message : e) });
     process.exit(2);
   });
