@@ -42,6 +42,14 @@ VibeAll 不重新发明执行动作。写 Spec、做 review、Worktree 隔离、
 - `skill/references/` — 按阶段加载的细节：planning / execution / review / closing / guardrails
 - `skill/templates/` — 可直接复制的模板：根 AGENTS.md 宪法、Spec、/plan、/handoff
 
+## 72 小时盲跑骨架（blindrun/）
+
+`blindrun/` 是一套**手动落盘的观察装置**：把 `.vibeall/` 拷进你的项目、把路由块贴进 `AGENTS.md`，然后看 agent 会不会在正确时机**自己**触发确定性脚本。它不装东西、不改项目结构，只验证「文档路由能不能驱动自主触发」这一件事。
+
+- 两条 skill（coding / writing）、六个零依赖 Node 20+ 脚本：改前存档、交付前核验、UI 四态门禁；下笔前检索、草稿后体检、落盘前校验。
+- 5 个盲跑任务 + 4 条判据（自主触发 ≥4/5、真缺陷拦截 ≥2 且误报 <20%、15 分钟见效且问答 ≤2 轮、第 3 天零绕过）。
+- 安装器（scan / apply / uninstall）不在本阶段，见 [`blindrun/README.md`](./blindrun/README.md)。
+
 ## 不该用的场景
 
 仪式有成本。这四类情况别上全套流程：
