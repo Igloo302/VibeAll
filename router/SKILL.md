@@ -116,3 +116,26 @@ Provisioning is judge-then-confirm, never silent and never whole-package:
    entries, or route-block sections.
 Whole-package injection is a bug, and so is installing without the
 confirm step, even when the judgment looks obvious.
+
+## Hard rules from blind-run failures (2026-12-21)
+
+- **Pipeline order is hard**: plan approval -> build -> review ->
+  verify/merge. Never push, publish, or run acceptance verification
+  before review completes, even when the build looks clean.
+- **Review channel**: dispatch review as a thread with a heterogeneous
+  model chosen explicitly (different family from the builder). Do not
+  route around the local dispatch channel to a cloud agent for
+  heterogeneity; model selection is a dispatch parameter. Verify the
+  provider id from capabilities before claiming a channel is disabled.
+- **Callback budget is mechanical**: count words/chars on return;
+  over-budget returns get sent back for compression, not accepted
+  with a note.
+- **Review conflicts**: when two reviews disagree, adjudicate against
+  primary evidence (source bytes, spec text, test output), never by
+  reviewer seniority or majority. Record the adjudication.
+- **Merge pre-check**: before merging, list uncommitted changes on the
+  target branch and file overlap with the feature branch; resolve
+  ordering first, merge second.
+- **Model division in the brief**: every dispatch brief names the
+  model tier for its role (plan/build/review) per the user's routing
+  table; never leave model choice to dispatch-time improvisation.
