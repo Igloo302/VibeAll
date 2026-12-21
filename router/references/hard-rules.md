@@ -35,3 +35,10 @@ Load when dispatching, reviewing, or merging. Each rule exists because a real ru
   rounds means persist to files and restart clean; heavy reading,
   parallelism, or independent review goes to isolated workers. The
   user main session is the exception: it stays continuous by default.
+
+- **Dispatch through project slash commands first**: when the target
+  project has worker commands installed (.agents/commands/), open the
+  job with the matching command (/plan, /review, /handoff, domain
+  equivalents) so its preloads, gates, and file outputs trigger. The
+  router brief supplements boundaries; it never replaces the command.
+  Bypassing the deterministic entry point is a dispatch bug.
