@@ -4,7 +4,7 @@
 // No advice, no interpretation, no judgment. Zero dependencies, Node 20+.
 //
 // Usage:
-//   node router/scripts/session-check.mjs [--root <dir>] [--state <path>] [--project <id>]
+//   node scripts/session-check.mjs [--root <dir>] [--state <path>] [--project <id>]
 //
 // Output (stdout JSON):
 //   signal           "PROJECT_SWITCH" | "UNFINISHED_JOB" | "OK"
@@ -34,7 +34,7 @@ const TERMINAL_STATUSES = new Set([
 ]);
 
 const HELP = `Usage:
-  node router/scripts/session-check.mjs [--root <dir>] [--state <path>] [--project <id>]
+  node scripts/session-check.mjs [--root <dir>] [--state <path>] [--project <id>]
 
 Emits signal JSON only: PROJECT_SWITCH | UNFINISHED_JOB | OK.
 Exit codes: 0 ok / 2 script error`;

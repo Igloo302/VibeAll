@@ -33,7 +33,7 @@ Every dispatched job requires four non-empty fields:
 Validate and persist it with:
 
 ```bash
-node router/scripts/dispatch.mjs --input <brief.json>
+node scripts/dispatch.mjs --input <brief.json>
 ```
 
 ### Good vs bad examples

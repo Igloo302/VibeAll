@@ -37,8 +37,18 @@ Load when dispatching, reviewing, or merging. Each rule exists because a real ru
   user main session is the exception: it stays continuous by default.
 
 - **Dispatch through project slash commands first**: when the target
-  project has worker commands installed (.agents/commands/), open the
+  project has slash commands (native or worker-installed,
+  .agents/commands/), open the
   job with the matching command (/plan, /review, /handoff, domain
   equivalents) so its preloads, gates, and file outputs trigger. The
   router brief supplements boundaries; it never replaces the command.
   Bypassing the deterministic entry point is a dispatch bug.
+
+- **Callback budget enforced mechanically**: count words/chars on
+  return; over-budget returns go back for compression before review
+  or reporting. Two overruns in a row means the brief budget was not
+  stated as a hard number.
+- **Job close-out checklist**: reporting a result is not closing.
+  Close the dispatch with outcome, archive the spec after merge,
+  clean worktrees/branches, sync memory/board, then report final
+  state. Unclosed jobs are open jobs.
