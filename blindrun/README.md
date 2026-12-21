@@ -11,7 +11,7 @@ Two skills, six zero-dependency Node scripts:
 | Skill | Script | Purpose |
 | :--- | :--- | :--- |
 | coding | `checkpoint.mjs` | Snapshot before change + high-risk scan (with `--restore` rollback) |
-| coding | `verify.mjs` | Pre-delivery: typecheck/build, exposed secrets, anti-fake, dead import/env |
+| coding | `verify.mjs` | Delivery fallback: exposed secrets, dead imports, diff-scoped anti-fake; opt-in `--build`, review-aware |
 | coding | `state-gate.mjs` | UI four-state gate: Loading / Empty / Error / truncation + `?vibe_state=` debug switch |
 | writing | `vault-index.mjs` | Pre-draft retrieval: Top 5 notes for a topic with exact `[[wikilink names]]` |
 | writing | `prose-lint.mjs` | Post-draft lint: AI clichés, structural anomalies, unsourced data |
@@ -35,6 +35,7 @@ The coding scripts are not JavaScript-only. Coverage differs per script because 
 - **Every scanned language:** exposed-secret patterns, hardcoded token/password assignment, `TODO/FIXME/XXX/HACK`, `mock/placeholder/dummy`, and empty `catch` (JS `catch (e) {}`, Swift `catch {}` / `catch let e {}`, Kotlin/Java/C# `catch (Type e) {}`, including comment-only bodies).
 - **JS/TS family only:** fake `setTimeout` async, `localStorage` persistence, `process.env` usage, dead local imports. These have no meaning in Swift/Go/etc., so they are skipped rather than reported as false positives.
 - **No silent skipping:** a file outside the list is reported on stderr with its extension and appears in the JSON `skipped` array. If every candidate is filtered out, the script exits `1` and refuses to print a pass — a zero-file run is never a green light.
+- **Scope:** secrets and dead imports are always whole-file; the anti-fake checks default to lines added in the current diff (`--all` scans whole files). `typecheck`/`build` run only with `--build`. If `AGENTS.md` declares a review flow, verify degrades to secrets + dead imports; `--full` restores the anti-fake scan.
 
 **`state-gate.mjs`** recognizes four UI platforms:
 

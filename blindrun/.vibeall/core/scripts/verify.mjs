@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 // VibeAll blindrun · verify.mjs
-// Pre-delivery verification: run typecheck/build when defined in package.json, scan for
-// exposed secrets, apply anti-fake heuristics, and detect dead local imports and
-// process.env references. Zero dependencies, Node 20+.
+// Deterministic fallback for delivery, not a full pre-delivery physical.
+//
+//   Always (whole file): exposed secrets and dead local imports — the indisputable reds.
+//   Anti-fake group (empty catch, fake async, TODO/mock, localStorage, long setTimeout):
+//     scans only lines added in the current diff by default; --all scans whole files.
+//   Typecheck/build: never automatic. Pass --build to run them (60s timeout each).
+//   Review convention: if AGENTS.md declares a review/blind-review flow, anti-fake checks
+//     are skipped and only secrets + dead imports run; --full restores the full scan.
 //
 // Language coverage:
 //   All supported languages: secret scan, TODO/FIXME, mock/placeholder, empty catch.
@@ -12,7 +17,9 @@
 //
 // Usage:
 //   node .vibeall/core/scripts/verify.mjs --files src/a.js,src/b.tsx,App/View.swift
-//   node .vibeall/core/scripts/verify.mjs            # defaults to files in git diff
+//   node .vibeall/core/scripts/verify.mjs --all        # anti-fake over whole files
+//   node .vibeall/core/scripts/verify.mjs --full       # ignore review degradation
+//   node .vibeall/core/scripts/verify.mjs --build      # also run typecheck/build
 //
 // Exit codes: 0 pass / 1 problem found or no scannable file / 2 script error
 
@@ -51,6 +58,9 @@ function parseArgs(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--files') out.files = argv[++i];
+    else if (argv[i] === '--build') out.build = true;
+    else if (argv[i] === '--all') out.all = true;
+    else if (argv[i] === '--full') out.full = true;
     else if (argv[i] === '--help' || argv[i] === '-h') out.help = true;
   }
   return out;
@@ -132,7 +142,7 @@ const FAKE_RULES = [
   {
     re: /(simulate|fake|mock|placeholder)\s*(load|loading|delay|async|request|fetch|api)/i,
     message: 'possible fake async / fake request comment or name',
-    level: 'red',
+    level: 'yellow',
   },
   { re: /\b(TODO|FIXME|XXX|HACK)\b/, message: 'TODO/FIXME left behind', level: 'yellow' },
   { re: /\b(mock|placeholder|dummy|lorem ipsum)\b/i, message: 'mock/placeholder left behind; confirm it should ship', level: 'yellow' },
@@ -169,29 +179,40 @@ function lineOfIndex(content, index) {
   return n;
 }
 
-function scanLines(rel, content, ext) {
+function scanLines(rel, content, ext, opts = {}) {
+  const { addedLines = null, antiFake = true } = opts;
   const red = [];
   const yellow = [];
   const jsLike = JS_EXT.has(ext);
   const lines = content.split(/\r?\n/);
+  // addedLines === null means "whole file" (--all/--full, untracked, or no git).
+  const inScope = (ln) => addedLines === null || addedLines.has(ln);
 
-  // Empty catch may span lines (catch (e) {\n}), so scan the whole content separately.
-  EMPTY_CATCH.lastIndex = 0;
-  let cm;
-  while ((cm = EMPTY_CATCH.exec(content))) {
-    red.push({ file: rel, line: lineOfIndex(content, cm.index), message: 'empty catch: swallows the error' });
+  // Empty catch may span lines (catch (e) {\n}), so scan whole content separately.
+  if (antiFake) {
+    EMPTY_CATCH.lastIndex = 0;
+    let cm;
+    while ((cm = EMPTY_CATCH.exec(content))) {
+      const ln = lineOfIndex(content, cm.index);
+      if (inScope(ln)) {
+        red.push({ file: rel, line: ln, message: 'empty catch: swallows the error' });
+      }
+    }
   }
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const ln = i + 1;
+    // Secrets are the indisputable red: always whole-file, never diff-scoped.
     for (const r of SECRET_RULES) {
       if (r.re.test(line) && !/process\.env|import\.meta\.env/.test(line)) {
         red.push({ file: rel, line: ln, message: r.message });
       }
     }
+    if (!antiFake) continue;
     for (const r of FAKE_RULES) {
       if (JS_ONLY_RULES.has(r.message) && !jsLike) continue;
+      if (!inScope(ln)) continue;
       if (r.re.test(line)) {
         const item = { file: rel, line: ln, message: r.message };
         if (r.level === 'red') red.push(item);
@@ -277,11 +298,75 @@ async function scanImportsAndEnv(fileAbs, rel, content, envKeys) {
   return { red, yellow };
 }
 
+async function hasCiConfig() {
+  try {
+    const s = await fs.stat(path.join(ROOT, '.github', 'workflows'));
+    if (s.isDirectory()) return true;
+  } catch {
+    /* no GitHub Actions */
+  }
+  try {
+    await fs.access(path.join(ROOT, '.gitlab-ci.yml'));
+    return true;
+  } catch {
+    /* no GitLab CI */
+  }
+  return false;
+}
+
+// AGENTS.md may declare an external review / blind-review flow, in which case verify
+// should only supply the two indisputable checks.
+async function agentsDeclaresReview() {
+  try {
+    const raw = await fs.readFile(path.join(ROOT, 'AGENTS.md'), 'utf8');
+    return /\breview\b|盲审|代码审查/i.test(raw);
+  } catch {
+    return false;
+  }
+}
+
+async function isGitRepo() {
+  try {
+    await execFileP('git', ['rev-parse', '--is-inside-work-tree'], { cwd: ROOT });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Added-line numbers for a file versus HEAD. Returns null when the scope is "whole file":
+// not tracked yet (every line is new) or git could not produce a diff.
+async function addedLinesFor(rel) {
+  try {
+    await execFileP('git', ['ls-files', '--error-unmatch', '--', rel], { cwd: ROOT, maxBuffer: 4 * 1024 * 1024 });
+  } catch {
+    return null; // untracked: all lines count as new
+  }
+  let stdout;
+  try {
+    ({ stdout } = await execFileP('git', ['diff', '--unified=0', '--no-color', 'HEAD', '--', rel], {
+      cwd: ROOT,
+      maxBuffer: 16 * 1024 * 1024,
+    }));
+  } catch {
+    return null; // no HEAD yet or diff failed: degrade to whole-file
+  }
+  const added = new Set();
+  for (const line of stdout.split('\n')) {
+    const m = line.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/);
+    if (!m) continue;
+    const start = Number(m[1]);
+    const count = m[2] === undefined ? 1 : Number(m[2]);
+    for (let i = 0; i < count; i++) added.add(start + i);
+  }
+  return added;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    say('Usage: verify.mjs [--files a.js,b.tsx,View.swift]');
-    out({ usage: 'verify.mjs [--files <csv>]' });
+    say('Usage: verify.mjs [--files a.js,b.tsx,View.swift] [--build] [--all|--full]');
+    out({ usage: 'verify.mjs [--files <csv>] [--build] [--all|--full]' });
     return 0;
   }
 
@@ -289,25 +374,55 @@ async function main() {
   const yellow = [];
   const green = [];
 
-  // 1. package.json scripts
+  // 1. package.json scripts. Compile checks are opt-in: real builds are expensive and
+  // overlap with a human review pass, so verify is a fallback, not a full physical.
   const pkg = await findPackageJson();
   if (pkg) {
     const scripts = (pkg.json && pkg.json.scripts) || {};
     const cwd = path.dirname(pkg.path);
-    for (const name of ['typecheck', 'build']) {
-      if (!scripts[name]) continue;
-      const r = await runScript(cwd, name);
-      (r.ok ? green : red).push({ file: path.relative(ROOT, pkg.path) || 'package.json', line: 1, message: r.message });
-      say(`[${r.ok ? 'PASS' : 'FAIL'}] ${r.message}`);
-    }
-    if (!scripts.typecheck && !scripts.build) {
+    if (args.build) {
+      for (const name of ['typecheck', 'build']) {
+        if (!scripts[name]) continue;
+        const r = await runScript(cwd, name);
+        (r.ok ? green : red).push({ file: path.relative(ROOT, pkg.path) || 'package.json', line: 1, message: r.message });
+        say(`[${r.ok ? 'PASS' : 'FAIL'}] ${r.message}`);
+      }
+      if (!scripts.typecheck && !scripts.build) {
+        say('--build given but package.json defines no typecheck/build script; nothing ran.');
+      }
+    } else if (scripts.typecheck || scripts.build) {
+      say('Compile checks skipped (default): verify stays cheap. Pass --build to run typecheck/build.');
+      if (scripts.build && !(await hasCiConfig())) {
+        say('No CI config detected (.github/workflows or .gitlab-ci.yml); consider --build for a one-off compile check.');
+      }
+    } else {
       say('package.json defines no typecheck/build script; skipping compile check.');
     }
   } else {
     say('No package.json found; skipping typecheck/build.');
   }
 
-  // 2. Files to inspect. Never silently drop unsupported extensions.
+  // 2. Scan scope: anti-fake checks are diff-scoped unless --all/--full, and are dropped
+  // entirely when AGENTS.md already mandates a review pass (unless --full).
+  const fullScan = !!(args.all || args.full);
+  const git = await isGitRepo();
+  const degraded = !args.full && (await agentsDeclaresReview());
+  if (degraded) {
+    say(
+      'AGENTS.md declares a review/blind-review convention: verify is degraded to secrets + ' +
+        'dead imports. Pass --full to restore the anti-fake scan.'
+    );
+  }
+  if (!git && !fullScan) {
+    say('Not a git repository: cannot diff added lines, so anti-fake checks scan whole files.');
+  }
+  const scanMeta = {
+    build: !!args.build,
+    line_scope: fullScan || !git ? 'all' : 'new',
+    rules: degraded ? 'degraded' : 'anti-fake',
+  };
+
+  // 3. Files to inspect. Never silently drop unsupported extensions.
   const explicitFiles = args.files !== undefined;
   let candidates = (args.files || '').split(',').map((s) => s.trim()).filter(Boolean);
   if (!candidates.length) candidates = await gitDiffFiles();
@@ -332,7 +447,7 @@ async function main() {
       `ERROR: ${skipped.length} candidate file(s) were all filtered out (unsupported extension); ` +
         'refusing to report a pass. Add the extension to CODE_EXT or pass a supported file.'
     );
-    out({ red, yellow, green, skipped });
+    out({ red, yellow, green, skipped, scan: scanMeta });
     return 1;
   }
   if (!files.length) {
@@ -341,7 +456,7 @@ async function main() {
     } else {
       say('No changed files to verify.');
     }
-    out(skipped.length ? { red, yellow, green, skipped } : { red, yellow, green });
+    out(skipped.length ? { red, yellow, green, skipped, scan: scanMeta } : { red, yellow, green, scan: scanMeta });
     return red.length ? 1 : 0;
   }
 
@@ -356,7 +471,8 @@ async function main() {
       yellow.push({ file: rel, line: 1, message: 'could not read file (possibly deleted)' });
       continue;
     }
-    const a = scanLines(rel, content, ext);
+    const addedLines = fullScan || !git ? null : await addedLinesFor(rel);
+    const a = scanLines(rel, content, ext, { addedLines, antiFake: !degraded });
     red.push(...a.red);
     yellow.push(...a.yellow);
     // Import resolution and process.env are JS/TS concepts only.
@@ -367,8 +483,11 @@ async function main() {
     }
   }
 
-  say(`Verified ${files.length} file(s): red ${red.length} / yellow ${yellow.length}.`);
-  const payload = { red, yellow, green };
+  say(
+    `Verified ${files.length} file(s) [${scanMeta.line_scope} lines, ${scanMeta.rules}]: ` +
+      `red ${red.length} / yellow ${yellow.length}.`
+  );
+  const payload = { red, yellow, green, scan: scanMeta };
   if (skipped.length) payload.skipped = skipped;
   out(payload);
   return red.length ? 1 : 0;

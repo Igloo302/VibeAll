@@ -28,21 +28,26 @@ How to read it:
 
 **Division of judgment**: the script only backs up and matches rules. Whether a HIGH is acceptable, and whether a Spec is needed, is the agent's call; state the call and the reason to the user.
 
-### 2. Verify before delivery: verify
+### 2. Verify before delivery (fallback): verify
 
-**When**: before claiming "done / ready to look at / committed". Always run it; never substitute eyeballing.
+**When**: before claiming "done / ready to look at / committed". Run it always, but understand its role: it is the **deterministic fallback when no review pass exists**, and the **deterministic supplement when one does** — not a full pre-delivery physical. Real builds are expensive and overlap with a human review, so they are opt-in.
 
 ```bash
 node .vibeall/core/scripts/verify.mjs --files src/a.js,src/b.tsx
 # Without --files it defaults to files in git diff
 node .vibeall/core/scripts/verify.mjs
+node .vibeall/core/scripts/verify.mjs --all      # anti-fake over whole files
+node .vibeall/core/scripts/verify.mjs --full     # override review degradation
+node .vibeall/core/scripts/verify.mjs --build    # also run typecheck/build
 ```
 
 How to read it:
-- `red` non-empty → **do not deliver.** Fix each item, or explain to the user why it is a false positive (e.g. a fake token inside a test fixture), then rerun.
-- `yellow` → judge each one: fix real issues, or state why the context makes it harmless.
-- `green` → checks that passed (typecheck/build); cite them.
-- The script runs `typecheck` / `build` from `package.json` when defined (60s timeout each); otherwise it skips and says so on stderr.
+- `red` non-empty → **do not deliver.** Reds are the indisputable set: bare secrets, dead local imports, a build failure (only with `--build`), and an empty `catch` added in this diff. Fix each, or explain to the user why it is a false positive (e.g. a fake token inside a test fixture), then rerun.
+- `yellow` → judge each one: fix real issues, or state why the context makes it harmless. TODO/mock/localStorage/long `setTimeout`/fake async live here.
+- **Scope**: by default the anti-fake group only looks at lines added in this diff; secrets and dead imports are always whole-file. `--all` widens anti-fake to whole files. Outside a git repo the script cannot diff and says it scanned whole files.
+- **Build**: `typecheck`/`build` never run automatically (60s timeout each). Pass `--build` when you want the compile check; when there is no CI config, stderr suggests it.
+- **Review degradation**: if `AGENTS.md` declares a review/blind-review flow, verify drops to secrets + dead imports only (`scan.rules=degraded`) so it does not duplicate the review; pass `--full` to restore the anti-fake scan.
+- `green` → only compile checks that actually ran via `--build`; cite them. Empty `green` without `--build` is normal.
 
 **Division of judgment**: the script provides evidence (file/line/message), not conclusions. Which red is a must-fix and which yellow is fixture noise is the agent's call, stated in the reply.
 

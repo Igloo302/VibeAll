@@ -1,6 +1,6 @@
 {
   "name": "vibeall-blindrun",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "stage": "blindrun-skeleton",
   "description": "VibeAll 72-hour blindrun skeleton: a manual drop-in .vibeall/ plus AGENTS.md route block, with two skills and six zero-dependency deterministic scripts.",
   "node": ">=20",
@@ -28,9 +28,9 @@
     },
     {
       "name": "verify.mjs",
-      "sha256": "aeb434f42b51b36b7a18486011fce95861664f0a80cad85b3ff42cf1fdb5ef04",
+      "sha256": "d511e6e2805b555f710789c0a2a22fdb092556f5bbaa885c0306d3f54fae43ea",
       "skill": "coding",
-      "usage": "--files <csv> (defaults to git diff)",
+      "usage": "--files <csv> [--build] [--all|--full] (defaults to git diff)",
       "exit_codes": { "0": "pass", "1": "red non-empty", "2": "script error" }
     },
     {
