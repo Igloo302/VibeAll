@@ -31,14 +31,23 @@ If a micro-tweak grows past 3 files, alters behavior, or hits a risky path (auth
    node router/scripts/dispatch.mjs --input <brief.json>
    ```
    Writes `.vibeall/dispatch/<job-id>/brief.md` and `status.json` (git `HEAD` or file `mtime` baseline + timestamp). Missing fields or non-checkable `done_when` exit `1`.
-3. **Serial single-lane coding.** Dispatch one coding worker at a time, cold-start, with only the brief and workspace path. Do **not** pass chat history.
-4. **Main session budget.** Never paste large source code into the main session (hard cap: **≤ 15 lines**).
-5. **Callback budget.** Worker returns JSON only, **≤ 200 words**: `conclusion`, `evidence` pointers, and `unfinished`.
-6. **PA verification.** Verify with:
+3. **Plan job first (full features).** Before any coding, dispatch a
+   read-only plan job: the worker reads the code and returns a plan —
+   approach, file boundary, 1-3 smoke items, risks — in the callback
+   budget. The main session only approves or adjusts; it never reads
+   source to plan. Skip only for micro-tweaks. No approved plan, no
+   build dispatch.
+4. **Serial single-lane build.** Dispatch one coding worker at a time, cold-start, with only the approved plan brief and workspace path. Do **not** pass chat history.
+5. **Main session budget.** Never paste large source code into the main session (hard cap: **≤ 15 lines**).
+6. **Callback budget.** Worker returns JSON only, **≤ 200 words**: `conclusion`, `evidence` pointers, and `unfinished`.
+7. **Review.** Per the anti-duplication protocol below: reuse the
+   worker edition internal review when installed; otherwise dispatch
+   one isolated read-only review job fed only the diff and done_when.
+8. **PA verification and merge.** Verify with:
    ```bash
    node router/scripts/audit-receipt.mjs --receipt <receipt.json> --job-id <job-id>
    ```
-   PA checks `done_when` item-by-item coverage, evidence path existence, and verify hash freshness. **Do not perform a second code review in the main session.**
+   PA checks `done_when` item-by-item coverage, evidence path existence, and verify hash freshness. **Do not perform a second code review in the main session.** On pass, merge (or confirm the worker merged), close the job in state, and report in plain language with the smoke list. On fail, send the worker back with the uncovered items; never merge unverified work.
 
 ## 3. Anti-duplication protocol
 
