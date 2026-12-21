@@ -109,3 +109,21 @@ Worker installs include slash commands (/plan, /review, /handoff)
 into the project .agents/commands/ — deterministic entry points are
 part of the worker edition, standalone or provisioned. Dropping them
 in the v0.2.0 slimming was an error (Larry, 2026-12-21).
+
+## Question zero: is it long-running?
+
+Vibe is never one-shot. A domain qualifies only when all three hold:
+
+1. **Long-running**: the work spans many sessions; state must land
+   on disk because the next round continues from it.
+2. **Needs a stable workflow**: repeatable steps with acceptance
+   points, not a single generation.
+3. **Human bandwidth is the bottleneck**: output quality suffers
+   because one person cannot hold the whole process in mind —
+   checks get skipped, context gets lost, errors go silent.
+
+One-shot tasks need no skill, no gates, no discipline; a prompt
+suffices. If a candidate domain fails question zero, reject it
+before the six-question sieve. Every VibeAll mechanism (spec,
+checkpoint, blind review, index backfill, review loop) exists
+because there is a next round.
