@@ -100,6 +100,7 @@ Provisioning scope rule (2026-12-21, from a real install error):
 provision only the domain(s) the project actually is. A coding project
 gets the coding worker only — no writing skill, no vault scripts, no
 writing route-block section. Whole-package injection is a bug: unused
-domains pollute triggers, manifest, and user trust. Detect output
-decides the domain set; when uncertain, ask one question instead of
-installing everything.
+domains pollute triggers, manifest, and user trust. Provisioning is judge-then-confirm: detect facts judge the domain set,
+the user confirms exactly what will be installed in one sentence
+before any write, then only the confirmed domain(s) are installed.
+No silent install, no whole-package install, even when obvious.

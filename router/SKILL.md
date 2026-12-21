@@ -97,9 +97,13 @@ Version 0.1.0.
 
 ## Provisioning scope
 
-When provisioning a worker into a project, install only the domain(s)
-the project actually is, per detect facts. A coding project gets the
-coding worker only: no other-domain skills, scripts, manifest entries,
-or route-block sections. Whole-package injection is a bug. When the
-domain set is uncertain, ask one question; never install everything
-to be safe.
+Provisioning is judge-then-confirm, never silent and never whole-package:
+1. Judge from detect facts which domain(s) the project actually is.
+2. Confirm with the user in one sentence naming exactly what will be
+   installed (domain worker, scripts, route block) before writing
+   anything. Merge into the first dispatch confirmation when possible.
+3. Install only the confirmed domain(s): a coding project gets the
+   coding worker only — no other-domain skills, scripts, manifest
+   entries, or route-block sections.
+Whole-package injection is a bug, and so is installing without the
+confirm step, even when the judgment looks obvious.
