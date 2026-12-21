@@ -22,28 +22,40 @@ terminal; if it errors, install it from nodejs.org first.
 
 ### Option A: Router (personal assistant)
 
-1. Download this repo (green Code button -> Download ZIP, or
-   `git clone https://github.com/Igloo302/VibeAll`).
-2. Copy the `router/` folder into your assistant's skills folder.
-   Not sure where that is? Ask your assistant: "where do I put a
-   custom skill?" and give it the folder.
-3. Start a new chat and say: "Use VibeAll Router for my next task."
-   It will ask what you want to build, confirm before installing
-   anything into your project, and handle the rest.
+Paste this into your assistant and let it install itself:
+
+```text
+Install VibeAll Router for yourself from https://github.com/Igloo302/VibeAll
+Steps: 1) Clone or download the repo. 2) Copy its router/ folder into
+your custom skills folder as vibeall-router (keep SKILL.md, references/,
+and scripts/ together). 3) Verify node --version is 20+ and the three
+scripts in scripts/ pass node --check. 4) Tell me in one sentence that
+it is installed, and from now on use it whenever I ask you to build,
+change, or plan something: plan first for my approval, send the heavy
+work out, double-check the result mechanically, report in plain
+language. Do not install anything into my projects without asking me
+first, and only install the worker edition that matches the project.
+```
 
 ### Option B: Worker (coding tool, per project)
 
-Pick the folder for what you are making: `worker/` (coding),
-`worker-pm/` (product planning), `worker-design/` (design).
-Install only the one that matches your project.
+Open your coding tool inside your project and paste this:
 
-1. Copy that folder into your project's `.agents/skills/`
-   (create the folders if they do not exist).
-2. Copy its `commands/` files into your project's `.agents/commands/`.
-   Now `/plan`, `/review`, and friends work in your coding tool.
-3. Open your coding tool in the project and type `/plan` followed by
-   what you want. Approve the plan, and it builds with checkpoints
-   and safety checks on.
+```text
+Install the VibeAll worker edition that matches this project from
+https://github.com/Igloo302/VibeAll
+Steps: 1) Look at this project and tell me in one sentence which
+edition fits: worker/ for coding, worker-pm/ for product planning,
+worker-design/ for design. Wait for my yes. 2) Clone or download the
+repo, copy that one folder into .agents/skills/, and copy its
+commands/ files into .agents/commands/. Install only the confirmed
+edition, nothing else. 3) Verify node --version is 20+ and its
+scripts pass node --check. 4) Confirm /plan and /review are available,
+then stop. Do not change any of my existing files.
+```
+
+Then type `/plan` followed by what you want. Approve the plan, and it
+builds with checkpoints and safety checks on.
 
 ### What you should see
 
