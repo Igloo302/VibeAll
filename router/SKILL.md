@@ -1,6 +1,6 @@
 ---
 name: vibeall-router
-description: Personal Agent (PA) dispatch layer for VibeAll. Use when a personal agent handles user requests that may involve coding, product management, design, writing, ops, media, research, UI tweaks, or feature work. Triages chat vs micro-tweak vs full feature, runs the star dispatch contract with cold-start workers, avoids double review when VibeAll Coding is installed, and degrades cleanly by host capability.
+description: Personal Agent (PA) dispatch layer for VibeAll. Use when a personal agent handles user requests that may involve coding, product management, design, writing, ops, media, research, vibe, UI tweaks, or feature work. Triages chat vs micro-tweak vs full feature, runs the star dispatch contract with cold-start workers, avoids double review when VibeAll Coding is installed, and degrades cleanly by host capability.
 ---
 
 # VibeAll Router — Dispatch Layer
@@ -90,6 +90,7 @@ one module per job, never all at once:
 | ops | `references/domains/ops.md` |
 | media | `references/domains/media.md` |
 | research | `references/domains/research.md` |
+| vibe | `references/domains/vibe.md` |
 
 Judge the domain from the request and detect facts, load exactly that
 module, and provision only that domain worker. A new domain is a new
