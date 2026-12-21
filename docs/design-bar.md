@@ -88,3 +88,10 @@ adopted in principle; three corrections locked.
 - Timing: freeze the contract on paper now (manifest fields, detect /
   provision status enums, detect JSON capped ~1.5KB, router reads zero
   source lines); build provisioning only after both blind runs pass.
+
+Contract freeze (2026-12-21, Larry approved): manifest carries
+worker_version, contract_version "1", managed_by, router_id,
+injected_at (null until provisioned). Detect output is facts-only JSON
+capped ~1.5KB; router reads zero source lines. Provision status enums:
+FRESH / CLEAN_UPGRADE / USER_MODIFIED_SKIP / NEWER_EXISTS. Provisioning
+implementation waits for both blind runs.

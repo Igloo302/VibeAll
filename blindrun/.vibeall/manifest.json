@@ -16,14 +16,34 @@
     {
       "name": "vibeall-blindrun-coding",
       "path": "core/skills/coding/SKILL.md",
-      "triggers": ["change code", "add feature", "fix bug", "refactor", "touch build/deps/config"],
-      "scripts": ["detect.mjs", "checkpoint.mjs", "verify.mjs", "state-gate.mjs"]
+      "triggers": [
+        "change code",
+        "add feature",
+        "fix bug",
+        "refactor",
+        "touch build/deps/config"
+      ],
+      "scripts": [
+        "detect.mjs",
+        "checkpoint.mjs",
+        "verify.mjs",
+        "state-gate.mjs"
+      ]
     },
     {
       "name": "vibeall-blindrun-writing",
       "path": "core/skills/writing/SKILL.md",
-      "triggers": ["write article", "write note", "write report", "write into Obsidian vault"],
-      "scripts": ["vault-index.mjs", "prose-lint.mjs", "vault-lint.mjs"]
+      "triggers": [
+        "write article",
+        "write note",
+        "write report",
+        "write into Obsidian vault"
+      ],
+      "scripts": [
+        "vault-index.mjs",
+        "prose-lint.mjs",
+        "vault-lint.mjs"
+      ]
     }
   ],
   "scripts": [
@@ -32,7 +52,10 @@
       "sha256": "cf03a47d339721ec8d59800e5d2dc17c0dd382bcbcc336839c30c3cbc136d720",
       "skill": "coding",
       "usage": "[--root <path>]",
-      "exit_codes": { "0": "mode report printed (always)", "2": "script error" }
+      "exit_codes": {
+        "0": "mode report printed (always)",
+        "2": "script error"
+      }
     },
     {
       "name": "checkpoint.mjs",
@@ -44,14 +67,22 @@
         "file-copy": "No Git: copy target files into .vibeall/snapshots/<id>/files/",
         "host-rewind": "--host-rewind: high-risk scan plus a record in .vibeall/checkpoints.jsonl"
       },
-      "exit_codes": { "0": "checkpoint saved", "1": "risk=HIGH", "2": "script error" }
+      "exit_codes": {
+        "0": "checkpoint saved",
+        "1": "risk=HIGH",
+        "2": "script error"
+      }
     },
     {
       "name": "verify.mjs",
       "sha256": "d511e6e2805b555f710789c0a2a22fdb092556f5bbaa885c0306d3f54fae43ea",
       "skill": "coding",
       "usage": "[--files <csv>] [--build] [--all|--full]",
-      "exit_codes": { "0": "pass", "1": "red non-empty or no scannable file", "2": "script error" }
+      "exit_codes": {
+        "0": "pass",
+        "1": "red non-empty or no scannable file",
+        "2": "script error"
+      }
     },
     {
       "name": "state-gate.mjs",
@@ -69,21 +100,32 @@
       "sha256": "5fde3c070f21405dbf9047794f0cb1f4eab8f6d8129cf2e8eb194631eaa5d79b",
       "skill": "writing",
       "usage": "--vault <path> --topic <keyword>",
-      "exit_codes": { "0": "done (including cold_start)", "2": "script error" }
+      "exit_codes": {
+        "0": "done (including cold_start)",
+        "2": "script error"
+      }
     },
     {
       "name": "prose-lint.mjs",
       "sha256": "242fd7bba668366b28b525ad4d9686775509b1ad1d28c55dc05ec893a8aa2da6",
       "skill": "writing",
       "usage": "--file <draft> [--lang en|zh] (default en)",
-      "exit_codes": { "0": "clean", "1": "issues found", "2": "script error" }
+      "exit_codes": {
+        "0": "clean",
+        "1": "issues found",
+        "2": "script error"
+      }
     },
     {
       "name": "vault-lint.mjs",
       "sha256": "44622c8c69cb744f6322b6b083ba448afade92b62eb528ee517236102d7cab60",
       "skill": "writing",
       "usage": "--vault <path> --file <note>",
-      "exit_codes": { "0": "pass", "1": "bad YAML or broken links", "2": "script error" }
+      "exit_codes": {
+        "0": "pass",
+        "1": "bad YAML or broken links",
+        "2": "script error"
+      }
     }
   ],
   "layering": {
@@ -105,6 +147,15 @@
       "paste the controlled block from blindrun/AGENTS-route-block.md into the project AGENTS.md",
       "node .vibeall/core/scripts/detect.mjs to confirm the mode"
     ],
-    "not_included": ["scan", "apply", "uninstall"]
-  }
+    "not_included": [
+      "scan",
+      "apply",
+      "uninstall"
+    ]
+  },
+  "worker_version": "0.2.0",
+  "contract_version": "1",
+  "managed_by": null,
+  "router_id": null,
+  "injected_at": null
 }
