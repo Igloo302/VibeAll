@@ -1,6 +1,6 @@
 ---
 name: vibeall-router
-description: Personal Agent (PA) dispatch layer for VibeAll. Use when a personal agent handles user requests that may involve coding, UI tweaks, or feature work. Triages chat vs micro-tweak vs full feature, runs the star dispatch contract with cold-start workers, avoids double review when VibeAll Coding is installed, and degrades cleanly by host capability.
+description: Personal Agent (PA) dispatch layer for VibeAll. Use when a personal agent handles user requests that may involve coding, product management, design, UI tweaks, or feature work. Triages chat vs micro-tweak vs full feature, runs the star dispatch contract with cold-start workers, avoids double review when VibeAll Coding is installed, and degrades cleanly by host capability.
 ---
 
 # VibeAll Router — Dispatch Layer
@@ -47,11 +47,11 @@ If a micro-tweak grows past 3 files, alters behavior, or hits a risky path (auth
    ```bash
    node router/scripts/audit-receipt.mjs --receipt <receipt.json> --job-id <job-id>
    ```
-   PA checks `done_when` item-by-item coverage, evidence path existence, and verify hash freshness. **Do not perform a second code review in the main session.** On pass, merge (or confirm the worker merged), close the job in state, and report in plain language with the smoke list. On fail, send the worker back with the uncovered items; never merge unverified work.
+   PA checks `done_when` item-by-item coverage, evidence path existence, and verify hash freshness. **Do not perform a second code review in the main session.** On pass, stop at the Tier 3 gate: report in plain language with the smoke list and wait for user confirmation before merging or pushing. After confirmation, merge, close the job in state. On fail, send the worker back with the uncovered items; never merge unverified work.
 
 ## 3. Anti-duplication protocol
 
-Check whether the target project already has VibeAll Coding installed (e.g., `.vibeall/core/skills/coding/SKILL.md` or `detect.mjs` reporting VibeAll Coding):
+Check whether the target project already has the matching worker edition installed (via `.vibeall/manifest.json` or `detect.mjs` reporting it):
 
 - **Installed:** Reuse its internal review loop. PA must **not** dispatch a separate review worker.
 - **Not installed:** After coding completes, dispatch one isolated **read-only** review worker against the `done_when` items and workspace changes.
