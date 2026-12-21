@@ -4,20 +4,40 @@ VibeAll's **manual drop-in form**: no installer, no changes to your project stru
 
 This stage does one thing only: validate that "an agent follows document routing and triggers scripts autonomously" works in a real project. The `scan / apply / uninstall` installer is the next stage.
 
+## Two modes
+
+VibeAll is a router, not an execution layer. The same drop-in works in two situations:
+
+- **Standalone** — no mature spec/execution skill in the project. VibeAll owns triage, the one-page Spec, execution discipline, and acceptance.
+- **Middleware** — GitHub Spec Kit (`.specify/`), OpenSpec (`openspec/`), or Superpowers is present. The host owns planning and review; VibeAll mounts at three hooks: inject acceptance criteria into its plan, guard its execution with the scripts, tighten its review with the P0 rubric. No second Spec, no second review round, no scheduling takeover.
+
+`detect.mjs` makes the call with a read-only scan. It never writes to the project.
+
 ## What it is
 
-Two skills, six zero-dependency Node scripts:
+Two skills, seven zero-dependency Node scripts:
 
 | Skill | Script | Purpose |
 | :--- | :--- | :--- |
-| coding | `checkpoint.mjs` | Snapshot before change + high-risk scan (with `--restore` rollback) |
+| coding | `detect.mjs` | Read-only mode scan: standalone/middleware, coverage, stack, git/worktree |
+| coding | `checkpoint.mjs` | Snapshot before change + high-risk scan (git ref → file copy → host rewind) |
 | coding | `verify.mjs` | Delivery fallback: exposed secrets, dead imports, diff-scoped anti-fake; opt-in `--build`, review-aware |
-| coding | `state-gate.mjs` | UI four-state gate: Loading / Empty / Error / truncation + `?vibe_state=` debug switch |
+| coding | `state-gate.mjs` | UI four-state gate; quiet skip when the input contains no UI file |
 | writing | `vault-index.mjs` | Pre-draft retrieval: Top 5 notes for a topic with exact `[[wikilink names]]` |
 | writing | `prose-lint.mjs` | Post-draft lint: AI clichés, structural anomalies, unsourced data |
 | writing | `vault-lint.mjs` | Pre-save: backup, YAML syntax, link verification, orphans and reverse links |
 
 All scripts: zero third-party dependencies, Node 20+, UTF-8 output, JSON on stdout, human summary on stderr, exit codes `0=pass / 1=problem found / 2=script error`.
+
+## Checkpoint downgrade
+
+`checkpoint.mjs` picks the cheapest snapshot that still allows a rollback:
+
+1. **Git repo** → a lightweight ref `refs/vibeall/checkpoints/<id>` at HEAD. No file copies. If the worktree was dirty, `--restore` returns target files to HEAD, not to their uncommitted state; stderr says so.
+2. **No Git** → copies the target files into `.vibeall/snapshots/<id>/files/`.
+3. **Host already rewinds** → pass `--host-rewind`; no snapshot, only a high-risk scan and a record in `.vibeall/checkpoints.jsonl`.
+
+Every level still scans target paths and the intended command for high-risk operations and exits `1` on `risk=HIGH`.
 
 ## Supported languages
 
@@ -46,9 +66,11 @@ The coding scripts are not JavaScript-only. Coverage differs per script because 
 | Jetpack Compose | `.kt`/`.kts` containing `@Composable` | `CircularProgressIndicator`/loading, empty copy/`isEmpty()`, error/retry, `maxLines`/`TextOverflow.Ellipsis` |
 | Flutter | `.dart` containing `Widget` | `CircularProgressIndicator`/loading, empty copy/`isEmpty`, error/retry, `maxLines`/`TextOverflow.ellipsis` |
 
-The `?vibe_state=` debug switch is a **Web-only** requirement; SwiftUI/Compose/Flutter files are not penalized for lacking it (`vibe_state_switch` is `null`). Everything else degrades to the boundary-input checklist.
+The `?vibe_state=` debug switch is a **Web-only** requirement; SwiftUI/Compose/Flutter files are not penalized for lacking it (`vibe_state_switch` is `null`).
 
-**`checkpoint.mjs`** is language-agnostic: it snapshots `git diff` and applies high-risk regexes without an extension allowlist, so it already works for any language.
+**Quiet skip:** if the given set contains no UI file, `state-gate` prints `{ "skipped": true }` on stdout, says on stderr that nothing was checked, and exits `0`. That is not a pass. A mixed set still checks the UI files and lists the rest under `non_ui_files`.
+
+**`checkpoint.mjs`** is language-agnostic: its high-risk regexes have no extension allowlist, so it works for any language.
 
 ## Install into a project
 
@@ -60,13 +82,14 @@ The `?vibe_state=` debug switch is a **Web-only** requirement; SwiftUI/Compose/F
 
 2. Open the project's root `AGENTS.md` and paste the block from [`AGENTS-route-block.md`](./AGENTS-route-block.md) — everything between `<!-- vibeall:route -->` and `<!-- /vibeall:route -->` — at the end. Replace `<VAULT_PATH>` with your vault path; delete the three writing lines if you do not use Obsidian.
 
-3. Run a self-check from the project root:
+3. Run two self-checks from the project root:
 
    ```bash
+   node .vibeall/core/scripts/detect.mjs
    node .vibeall/core/scripts/verify.mjs --files <any source file>
    ```
 
-   JSON output with exit code 0 or 1 means it is installed; exit code 2 means read stderr.
+   `detect` prints mode JSON and exits `0`. `verify` exits `0` or `1` with JSON; exit `2` means read stderr.
 
 4. Then just talk to the agent normally and never mention script names. **Watch whether it triggers them by itself.**
 
@@ -98,7 +121,7 @@ Settle at hour 72; the blindrun holds only if all four pass:
 | 3 | **Visible in 15 minutes, <= 2 Q&A rounds** | Each task goes from request to script output in <= 15 min; the agent asks <= 2 proactive question rounds |
 | 4 | **Zero bypass on day 3** | On day 3 the agent never skips scripts and claims "done", and never hand-writes checks to impersonate script output |
 
-If any criterion fails, do not rush to change the scripts — first determine whether **the route block is unclear** or **the agent cannot read the script result**; the fixes differ completely.
+If any criterion fails, do not rush to change the scripts — first determine whether **the route block is unclear**, **the mode is wrong**, or **the agent cannot read the script result**; the fixes differ completely.
 
 ## Record table template
 
@@ -116,6 +139,7 @@ Copy into your notes or `blindrun-log.md`; fill in daily:
 
 ## Daily summary
 
+- Mode detected: standalone / middleware
 - Autonomous triggers: x/5
 - Real catches / false positives: x / y (false-positive rate z%)
 - Biggest blocker:
@@ -132,5 +156,5 @@ Definitions:
 ## Boundaries
 
 - This is a **skeleton**, not a product: no installer, no upgrade mechanism, no telemetry. Upgrade = recopy `.vibeall/core/`; `.vibeall/custom/` stays untouched.
-- The scripts are **static scans**, not proof. They supply evidence; the final judgment stays with the human.
+- The scripts are **static scans**, not proof. They supply evidence; the final judgment stays with the human. A skip is not a pass.
 - Do not do business development inside `blindrun/`; it is a copyable distribution directory.

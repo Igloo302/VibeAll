@@ -1,15 +1,23 @@
 {
   "name": "vibeall-blindrun",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "stage": "blindrun-skeleton",
-  "description": "VibeAll 72-hour blindrun skeleton: a manual drop-in .vibeall/ plus AGENTS.md route block, with two skills and six zero-dependency deterministic scripts.",
+  "description": "VibeAll blindrun: a manual drop-in .vibeall/ plus AGENTS.md route block. Two skills and seven zero-dependency deterministic scripts. Detects standalone vs middleware, then guards snapshot-before-change, delivery fallback, and the UI four-state gate.",
   "node": ">=20",
+  "mode_detection": {
+    "script": "core/scripts/detect.mjs",
+    "modes": {
+      "standalone": "No mature spec/execution skill detected; VibeAll owns triage, planning, execution and acceptance.",
+      "middleware": "Spec Kit (.specify/), OpenSpec (openspec/) or Superpowers detected; the host owns planning and review, VibeAll mounts at three hooks."
+    },
+    "read_only": true
+  },
   "skills": [
     {
       "name": "vibeall-blindrun-coding",
       "path": "core/skills/coding/SKILL.md",
       "triggers": ["change code", "add feature", "fix bug", "refactor", "touch build/deps/config"],
-      "scripts": ["checkpoint.mjs", "verify.mjs", "state-gate.mjs"]
+      "scripts": ["detect.mjs", "checkpoint.mjs", "verify.mjs", "state-gate.mjs"]
     },
     {
       "name": "vibeall-blindrun-writing",
@@ -20,25 +28,41 @@
   ],
   "scripts": [
     {
-      "name": "checkpoint.mjs",
-      "sha256": "d230807d748cebbc308cd6201ac5eaeb8df913aefc79a2d99c8d6e6428f839f5",
+      "name": "detect.mjs",
+      "sha256": "cf03a47d339721ec8d59800e5d2dc17c0dd382bcbcc336839c30c3cbc136d720",
       "skill": "coding",
-      "usage": "--files <csv> [--command <cmd>] | --restore <snapshot_id>",
-      "exit_codes": { "0": "snapshot saved", "1": "risk=HIGH", "2": "script error" }
+      "usage": "[--root <path>]",
+      "exit_codes": { "0": "mode report printed (always)", "2": "script error" }
+    },
+    {
+      "name": "checkpoint.mjs",
+      "sha256": "a55d438c8b450698b2c245b6be8224a88c2cb9e1baa405f6cc4b366945357106",
+      "skill": "coding",
+      "usage": "--files <csv> [--command <cmd>] [--host-rewind] | --restore <snapshot_id>",
+      "modes": {
+        "git-ref": "Git repo: lightweight ref refs/vibeall/checkpoints/<id>, no file copy",
+        "file-copy": "No Git: copy target files into .vibeall/snapshots/<id>/files/",
+        "host-rewind": "--host-rewind: high-risk scan plus a record in .vibeall/checkpoints.jsonl"
+      },
+      "exit_codes": { "0": "checkpoint saved", "1": "risk=HIGH", "2": "script error" }
     },
     {
       "name": "verify.mjs",
       "sha256": "d511e6e2805b555f710789c0a2a22fdb092556f5bbaa885c0306d3f54fae43ea",
       "skill": "coding",
-      "usage": "--files <csv> [--build] [--all|--full] (defaults to git diff)",
-      "exit_codes": { "0": "pass", "1": "red non-empty", "2": "script error" }
+      "usage": "[--files <csv>] [--build] [--all|--full]",
+      "exit_codes": { "0": "pass", "1": "red non-empty or no scannable file", "2": "script error" }
     },
     {
       "name": "state-gate.mjs",
-      "sha256": "e59a348c6c925714d63e75801fe91de5cf19694b11ec996ecbd409d7789720f0",
+      "sha256": "91b5ceb0d3da924e6330a3969af8e9006a43002b7c9f9c7dffc5b8643e2be16d",
       "skill": "coding",
       "usage": "--files <csv>",
-      "exit_codes": { "0": "four states covered and debug switch wired", "1": "missing state or debug switch", "2": "script error" }
+      "exit_codes": {
+        "0": "four states covered and debug switch wired, or quiet skip when no UI file is present (skipped=true, not a pass)",
+        "1": "missing state or debug switch",
+        "2": "script error"
+      }
     },
     {
       "name": "vault-index.mjs",
@@ -78,7 +102,8 @@
     "mode": "manual",
     "steps": [
       "cp -R blindrun/.vibeall <project>/.vibeall",
-      "paste the controlled block from blindrun/AGENTS-route-block.md into the project AGENTS.md"
+      "paste the controlled block from blindrun/AGENTS-route-block.md into the project AGENTS.md",
+      "node .vibeall/core/scripts/detect.mjs to confirm the mode"
     ],
     "not_included": ["scan", "apply", "uninstall"]
   }

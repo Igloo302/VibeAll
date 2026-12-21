@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 // VibeAll blindrun · checkpoint.mjs
-// Pre-change snapshot: back up the files about to be edited into .vibeall/snapshots/<n>/,
-// and record HEAD when git is available. Also scans target paths and the intended
-// command for high-risk operations. Zero dependencies, Node 20+.
+// Pre-change snapshot with three downgrade levels:
+//   1. Git repo      → a lightweight ref marker (refs/vibeall/checkpoints/<id>); no file copy.
+//   2. No Git        → copy the target files into .vibeall/snapshots/<id>/files/.
+//   3. Host rewind   → no snapshot at all (--host-rewind): high-risk scan plus a record only.
+// Every level still scans target paths and the intended command for high-risk operations.
+// Zero dependencies, Node 20+.
 //
 // Usage:
 //   node .vibeall/core/scripts/checkpoint.mjs --files src/a.js,src/b.js [--command "git rebase -i"]
+//   node .vibeall/core/scripts/checkpoint.mjs --files src/a.js --host-rewind
 //   node .vibeall/core/scripts/checkpoint.mjs --restore 001
 //
 // Exit codes: 0 pass / 1 problem found (risk=HIGH) / 2 script error
@@ -18,6 +22,8 @@ import { promisify } from 'node:util';
 const execFileP = promisify(execFile);
 const ROOT = process.cwd();
 const SNAP_ROOT = path.join(ROOT, '.vibeall', 'snapshots');
+const RECORD_FILE = path.join(ROOT, '.vibeall', 'checkpoints.jsonl');
+const REF_PREFIX = 'refs/vibeall/checkpoints';
 
 function parseArgs(argv) {
   const out = {};
@@ -26,6 +32,7 @@ function parseArgs(argv) {
     if (a === '--files') out.files = argv[++i];
     else if (a === '--command') out.command = argv[++i];
     else if (a === '--restore') out.restore = argv[++i];
+    else if (a === '--host-rewind') out.hostRewind = true;
     else if (a === '--help' || a === '-h') out.help = true;
   }
   return out;
@@ -63,6 +70,10 @@ async function gitDirty() {
   } catch {
     return false;
   }
+}
+
+async function gitRef(seq) {
+  return `${REF_PREFIX}/${seq}`;
 }
 
 async function nextSeq() {
@@ -117,30 +128,103 @@ function scanRisk(files, command) {
   return { risk: reasons.length ? 'HIGH' : 'LOW', reasons };
 }
 
+function splitFiles(raw) {
+  return (raw || '').split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+async function writeMeta(seq, meta) {
+  const snapDir = path.join(SNAP_ROOT, seq);
+  await fs.mkdir(snapDir, { recursive: true });
+  await fs.writeFile(path.join(snapDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n', 'utf8');
+  return snapDir;
+}
+
 async function doCheckpoint(args) {
-  const files = (args.files || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const files = splitFiles(args.files);
   if (!files.length) {
     say('Missing --files (comma-separated paths); nothing was backed up.');
-    out({ snapshot_id: null, backed_up: [], risk: 'UNKNOWN', reasons: ['no --files provided'] });
+    out({ snapshot_id: null, mode: null, backed_up: [], risk: 'UNKNOWN', reasons: ['no --files provided'] });
     return 2;
   }
 
+  const { risk, reasons } = scanRisk(files, args.command);
   const seq = await nextSeq();
-  const snapDir = path.join(SNAP_ROOT, seq);
-  await fs.mkdir(snapDir, { recursive: true });
+
+  // Level 3: the host already snapshots (rewind). Do not duplicate it.
+  if (args.hostRewind) {
+    await fs.mkdir(path.dirname(RECORD_FILE), { recursive: true });
+    const record = {
+      created_at: new Date().toISOString(),
+      mode: 'host-rewind',
+      command: args.command || null,
+      files,
+      risk,
+      reasons,
+    };
+    await fs.appendFile(RECORD_FILE, JSON.stringify(record) + '\n', 'utf8');
+    say(
+      `Host rewind assumed: no VibeAll snapshot taken; checkpoint recorded in .vibeall/checkpoints.jsonl.` +
+        (risk === 'HIGH' ? ` Risk HIGH: ${reasons.length} reason(s).` : '')
+    );
+    out({ snapshot_id: null, mode: 'host-rewind', backed_up: [], risk, reasons, recorded: true });
+    return risk === 'HIGH' ? 1 : 0;
+  }
 
   const git = await isGitRepo();
   const head = git ? await gitHead() : null;
   const dirty = git ? await gitDirty() : null;
 
+  // Level 1: Git repo with a commit → lightweight ref marker, no file copies.
+  if (git && head) {
+    const ref = await gitRef(seq);
+    try {
+      await execFileP('git', ['update-ref', ref, head], { cwd: ROOT });
+    } catch (e) {
+      say(`Could not create ${ref}: ${e.message}. Falling back to file copy.`);
+    }
+    if (await refExists(ref)) {
+      const meta = {
+        snapshot_id: seq,
+        created_at: new Date().toISOString(),
+        mode: 'git-ref',
+        ref,
+        git: true,
+        head,
+        worktree_dirty: dirty,
+        command: args.command || null,
+        files,
+        backed_up: [],
+        risk,
+        reasons,
+      };
+      await writeMeta(seq, meta);
+      say(
+        `Checkpoint ${seq} (git ref ${ref} -> ${head.slice(0, 8)}); no files copied.` +
+          (dirty ? ' Worktree was dirty: restore returns target files to HEAD, not to their uncommitted state.' : '')
+      );
+      if (risk === 'HIGH') say(`Risk HIGH: ${reasons.length} reason(s); confirm before editing.`);
+      out({
+        snapshot_id: seq,
+        mode: 'git-ref',
+        ref,
+        backed_up: [],
+        risk,
+        reasons,
+        head: head.slice(0, 12),
+        worktree_dirty: dirty,
+      });
+      return risk === 'HIGH' ? 1 : 0;
+    }
+  }
+
+  // Level 2: no Git (or no commit) → copy the target files.
+  const snapDir = path.join(SNAP_ROOT, seq);
+  await fs.mkdir(snapDir, { recursive: true });
+
   const backedUp = [];
   const missing = [];
   for (const rel of files) {
     const abs = path.resolve(ROOT, rel);
-    // Never escape the project directory.
     if (!abs.startsWith(ROOT + path.sep) && abs !== ROOT) {
       missing.push({ file: rel, reason: 'path is outside the project directory; skipped' });
       continue;
@@ -161,10 +245,10 @@ async function doCheckpoint(args) {
     }
   }
 
-  const { risk, reasons } = scanRisk(files, args.command);
   const meta = {
     snapshot_id: seq,
     created_at: new Date().toISOString(),
+    mode: 'file-copy',
     git,
     head,
     worktree_dirty: dirty,
@@ -177,14 +261,38 @@ async function doCheckpoint(args) {
   await fs.writeFile(path.join(snapDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n', 'utf8');
 
   say(
-    `Snapshot ${seq} saved: backed up ${backedUp.length}/${files.length} file(s)` +
+    `Checkpoint ${seq} (file copy): backed up ${backedUp.length}/${files.length} file(s)` +
       (git ? `, HEAD ${String(head).slice(0, 8)}` : ' (not a git repo)') +
       '.'
   );
   if (risk === 'HIGH') say(`Risk HIGH: ${reasons.length} reason(s); confirm before editing.`);
 
-  out({ snapshot_id: seq, backed_up: backedUp, risk, reasons, head: head ? head.slice(0, 12) : null, missing });
+  out({ snapshot_id: seq, mode: 'file-copy', backed_up: backedUp, risk, reasons, head: head ? head.slice(0, 12) : null, missing });
   return risk === 'HIGH' ? 1 : 0;
+}
+
+async function refExists(ref) {
+  try {
+    await execFileP('git', ['rev-parse', '--verify', '--quiet', ref], { cwd: ROOT });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function restoreGitRef(meta) {
+  const files = meta.files || [];
+  const restored = [];
+  const failed = [];
+  for (const rel of files) {
+    try {
+      await execFileP('git', ['checkout', meta.head, '--', rel], { cwd: ROOT });
+      restored.push(rel);
+    } catch (e) {
+      failed.push({ file: rel, reason: `not restorable from ${meta.head.slice(0, 8)} (${e.message.split('\n')[0]})` });
+    }
+  }
+  return { restored, failed };
 }
 
 async function doRestore(id) {
@@ -197,9 +305,24 @@ async function doRestore(id) {
     out({ restored: [], snapshot_id: id, error: 'snapshot not found' });
     return 2;
   }
+
+  if (meta.mode === 'host-rewind') {
+    say(`Checkpoint ${id} was recorded only; nothing to restore here. Use the host's own rewind.`);
+    out({ restored: [], snapshot_id: id, mode: 'host-rewind', error: 'no snapshot exists; use host rewind' });
+    return 2;
+  }
+
+  if (meta.mode === 'git-ref') {
+    const { restored, failed } = await restoreGitRef(meta);
+    say(`Checkpoint ${id} (git ref) restored ${restored.length} file(s) to ${String(meta.head).slice(0, 8)}.`);
+    out({ restored, failed, snapshot_id: id, mode: 'git-ref' });
+    return failed.length ? 1 : 0;
+  }
+
+  // file-copy, including older snapshots without a mode field.
   const restored = [];
   const failed = [];
-  for (const rel of meta.backed_up) {
+  for (const rel of meta.backed_up || []) {
     const src = path.join(snapDir, 'files', rel);
     const dest = path.resolve(ROOT, rel);
     try {
@@ -210,16 +333,16 @@ async function doRestore(id) {
       failed.push({ file: rel, reason: e.message });
     }
   }
-  say(`Snapshot ${id} restored ${restored.length} file(s).`);
-  out({ restored, failed, snapshot_id: id });
+  say(`Checkpoint ${id} (file copy) restored ${restored.length} file(s).`);
+  out({ restored, failed, snapshot_id: id, mode: 'file-copy' });
   return failed.length ? 1 : 0;
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    say('Usage: checkpoint.mjs --files a.js,b.js [--command "..."] | --restore <id>');
-    out({ usage: 'checkpoint.mjs --files <csv> [--command <cmd>] | --restore <id>' });
+    say('Usage: checkpoint.mjs --files a.js,b.js [--command "..."] [--host-rewind] | --restore <id>');
+    out({ usage: 'checkpoint.mjs --files <csv> [--command <cmd>] [--host-rewind] | --restore <id>' });
     return 0;
   }
   if (args.restore) return doRestore(args.restore);

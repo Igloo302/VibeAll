@@ -1,50 +1,43 @@
 ---
-status: planning
-worktree:
-last_sha:
+status: planning        # planning | building | reviewing | halted
+worktree:               # path or branch, optional
+last_sha:               # optional
 ---
 
-# <任务名>
+# <Task name>
 
-## 背景与目标
+## Goal
 
-<为什么做、做完用户能得到什么，一段话。>
+<One paragraph: why this exists and what the user gets.>
 
-## 范围与非目标
+## Scope
 
-- 做：<本次包含>
-- 不做：<明确排除，防止范围蔓延>
+- In: <what this change includes>
+- Out: <explicitly excluded, to stop scope creep>
 
-## Clarify 结论
+## Acceptance
 
-<冻结前追问的答案：体验 / 数据归属 / 费用红线 / 边界。答不上来的写显式假设。>
+- [ ] <a check the reviewer can verify item by item>
+- [ ] <another check>
+- [ ] Old behavior kept: <the behavior that must not change>
 
-- 假设：<假设内容，执行段不得自行更改>
+## Design freeze (UI only; delete for L0)
 
-## 验收标准
+- Level: L1 / L2
+- Mockup: <link / node id / screenshot path>
+- Loading: <behavior and copy>
+- Empty: <behavior and copy>
+- Error: <behavior and copy>
+- Boundary: <long text / extreme values / offline>
 
-- [ ] <可逐项核对的标准 1>
-- [ ] <标准 2>
-- [ ] 旧行为保持：<必须不变的旧功能>
+## Implementation notes
 
-## 设计冻结（L1/L2 必填，L0 删此节）
+<Modules, data model or interface changes, key constraints. This Spec is the plan; do not write a second one.>
 
-- 设计级别：L0 / L1 / L2
-- 视觉稿：<链接 / Node ID / 截图路径>
-- 四态：
-  - Loading：<表现与文案>
-  - Empty：<表现与文案>
-  - Error：<表现与文案>
-  - 边界数据：<超长文本 / 极值 / 断网时表现>
+## Assumptions
 
-## 实施要点
-
-<模块划分、数据模型/接口变更、关键约束。Spec 即计划，不另写 Plan。>
-
-## 风险
-
-<最可能翻车处、需要先 Spike 验证的假设。>
+<Answers the user could not give, written as explicit assumptions. Execution must not silently change them.>
 
 ## Handoff Notes
 
-<熔断/停手时填：进度、已排除路径、阻塞点、下一会话启动提示词。>
+<Only when halted: progress, ruled-out paths, blocker, and the next session's opening prompt.>

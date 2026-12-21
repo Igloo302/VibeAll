@@ -13,7 +13,10 @@
 // for not having it.
 //
 // Usage: node .vibeall/core/scripts/state-gate.mjs --files src/List.tsx,App/ListView.swift
-// Exit codes: 0 pass / 1 missing states or debug switch / 2 script error
+// Exit codes: 0 pass (or quiet skip when no UI file is present) / 1 missing states
+//             or debug switch / 2 script error
+// Quiet skip: a set with no UI file prints { skipped: true } and exits 0. It did not
+// check anything, so it must never be read as a pass.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -221,6 +224,7 @@ async function main() {
 
   const results = [];
   const nonUi = [];
+  const readErrors = [];
   let anyMissing = false;
 
   for (const rel of files) {
@@ -229,6 +233,7 @@ async function main() {
       content = await fs.readFile(path.resolve(ROOT, rel), 'utf8');
     } catch {
       say(`Failed to read: ${rel}`);
+      readErrors.push(rel);
       results.push({ file: rel, is_ui: false, error: 'read failed' });
       continue;
     }
@@ -271,7 +276,26 @@ async function main() {
     });
   }
 
+  // Quiet skip: no UI file in this set means the gate did not run. It is not a
+  // pass, so never print all_covered=true or a checklist that implies a check.
+  const uiChecked = results.filter((r) => r.is_ui).length;
+  if (!uiChecked) {
+    if (readErrors.length) {
+      say(`state-gate: no UI file could be checked (${readErrors.length} read error(s)); not a pass.`);
+      out({ skipped: false, reason: 'no UI file could be read', non_ui_files: nonUi, read_errors: readErrors });
+      return 2;
+    }
+    say('state-gate: skipped — no UI files detected in the given set; nothing was checked.');
+    out({
+      skipped: true,
+      reason: 'no UI files detected; state gate not run (this is not a pass)',
+      non_ui_files: nonUi,
+    });
+    return 0;
+  }
+
   out({
+    skipped: false,
     ui_files: results,
     non_ui_files: nonUi,
     boundary_checklist: BOUNDARY_CHECKLIST,

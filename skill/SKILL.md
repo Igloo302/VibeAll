@@ -1,50 +1,73 @@
 ---
 name: vibeall
-description: Vibe coding 工作流。当用户要用 AI 写代码、新建项目、加功能、改造已有项目、做 App/工具/原型，或抱怨长对话失忆、改 A 坏 B、AI 在同一报错里反复兜圈子时使用。先 clarify 并把需求落盘成 Spec，再冷启动执行，带 Design Gate、四态验收、独立盲审、converge 与熔断。宿主无关：背后调哪个编码工具、用哪家会员都可以。
+description: Vibe coding workflow router. Use when the user asks an AI to write code, start a project, add a feature, refactor, or when a long chat loses context, fixing A breaks B, or the agent loops on one error. Detects whether VibeAll runs standalone or on top of an existing spec skill, triages by task semantics, and enforces four red lines with deterministic scripts. Host-agnostic.
 ---
 
-# VibeAll — Vibe Coding 工作流
+# VibeAll — Vibe Coding Router
 
-核心心法：**Session 当内存，文件系统当硬盘。** 聊天记录不作数，落盘文件才作数。上游定义与下游执行之间划硬边界：Spec 落盘后，执行用干净上下文冷启动。并行任务控制在 2–3 条以内——瓶颈是人的审查带宽，不是 Agent 数量。
+**Core idea: the session is RAM, the filesystem is disk.** Chat history does not count; only files on disk count. VibeAll routes; it does not reinvent execution. When a mature skill or tool already does a job, call it. When none exists, the loaded reference gives a fallback that is enough on its own.
 
-**定位：VibeAll 是路由层，不是执行层。** 写 Spec、做 review、Worktree 隔离、TDD 等执行动作，优先调用已装的成熟 skill/工具；VibeAll 只管判断与调度——什么时候走哪条路、Design Gate 分级、模型路由、熔断条件、验收标准。调不到成熟 skill 时，各 reference 给了兜底流程，照兜底执行。
+## 1. Detect the mode first
 
-## 先分流，不要一上来全流程
+Run the read-only detector before choosing any flow:
 
-- **Fast-Track 直通**：触及 <3 个文件、且无数据模型/公共接口变更 → 跳过 Spec 与隔离，原地改完、跑通本地检查即可。改文案、配色、字号一律直通。
-  - 例外：触及鉴权/安全、支付/计费、数据库 Schema/Migration、CI/部署/环境变量、外部契约，改 1 行也走全流程。
-- **全流程**：触及 ≥3 个文件，或涉及数据模型/公共接口，或用户已在抱怨失忆、改坏旧功能、反复兜圈子。
-- **不上流程**：0→1 未验证原型、微型工具（<3000 行或生命周期 <1 个月）、强感官高频微调（手感/Shader/动画曲线）。直接聊、直接改。细节见 `references/guardrails.md`。
+```bash
+node .vibeall/core/scripts/detect.mjs
+```
 
-## 流程骨架（全流程时）
+It prints JSON: `mode` (`standalone` | `middleware`), `coverage` (`.specify` / `openspec` / Superpowers), `stack`, `git`, `worktree_in_use`.
 
-1. **Clarify**：动手前追问模糊点，只问影响体验、数据归属、费用红线的问题。
-2. **Spec 落盘**：需求写成 `docs/specs/<YYYY-MM-DD>-<task-slug>.md`，Spec 即实施计划，不另写重复 Plan。
-3. **Design Gate**：有界面先分级 L0/L1/L2；拍板后把视觉稿与四态（Loading / Empty / Error / 边界数据）冻结进 Spec。
-4. **冷启动执行**：只传 Spec 路径，不传聊天历史；隔离分支/Worktree 内编码，过本地检查。
-5. **独立盲审**：不带编写记忆的审查者只看 Spec + diff，P0 清零且检查全绿才算完工。
-6. **Converge + 冒烟**：拿 Spec 对代码查漏；合并前人工肉眼冒烟。
-7. **归档**：Spec 移入 `docs/specs/archive/` 并默认屏蔽；活文档改动以 Delta 提案合并强审。
+- `standalone` → **Mode A**: VibeAll owns the whole flow. Load `references/standalone-flow.md`.
+- `middleware` → **Mode B**: a mature spec/execution skill owns planning. VibeAll mounts at three hooks. Load `references/middleware-hooks.md`.
+- Without `.vibeall/` installed, infer from the project: `.specify/`, `openspec/`, or Superpowers markers mean middleware; otherwise standalone.
 
-## 两条硬规则
+`references/design-gate.md` and `references/gatekeeper-rubric.md` apply to both modes.
 
-- **Fast-Track 阈值**：<3 文件且无数据模型/公共接口变更才直通；拿不准规模时先估影响面，超阈值立刻转全流程，不要硬走直通。
-- **熔断**：Spec 局部偏差先改 Spec 再改代码；同一报错连试 3 次无解或架构走不通，硬停——把进度、已排除路径、阻塞点写入 Spec 的 `## Handoff Notes`，换新会话接力。不要在死亡修复循环里烧额度。
+## 2. Triage by semantics, not file count
 
-## 按阶段只读对应 reference，不要一次全读
+Do not open a Spec because a diff touched three files. Classify the task first:
 
-| 阶段 | 读这个文件 |
+| Task shape | Signals | Route |
+| :--- | :--- | :--- |
+| **Micro-tweak** | Copy, color, spacing, font size, one obvious edit, no behavior change | Fast pass: no Spec, snapshot, edit, verify added diff lines, report |
+| **Logic task** | Behavior, data flow, API, state, or a bug fix with unclear scope | Simplified alignment: one-page Spec shell, one clarify turn, execute |
+| **UI task** | New screen, major layout, new interaction, multi-state surface | Four-state freeze: Design Gate L1/L2, freeze Loading / Empty / Error / boundary before coding |
+| **Red-line touch** | Auth, payments, DB schema/migration, CI/deploy, env vars, external contract | Full flow even for one line, regardless of shape |
+
+**Diff stats are post-hoc verification, not the gate.** After a fast pass, count the diff: if it exceeds ~3 files or touches a red-line path, stop and upgrade to a simplified alignment. Never let "it looked small" excuse an unplanned change.
+
+Not every task deserves the flow. Skip it entirely for unvalidated 0→1 prototypes, throwaway scripts, micro tools (<3000 lines or <1 month), and high-sensory tuning (gesture feel, shaders, animation curves) that needs a second-level edit-look-adjust loop.
+
+## 3. Four red lines (both modes)
+
+1. **Snapshot before change; pause on high risk.** Run `checkpoint` before touching source. `risk=HIGH` → post `reasons` verbatim and wait for confirmation. Never decide on the user's behalf that an `rm -rf` or a migration is fine.
+2. **Circuit breaker at three.** The same error tried three times without a fix, or an architecture that will not work → stop. Write progress, ruled-out paths, and blockers into the Spec's Handoff Notes; hand off. Do not burn budget in a death loop.
+3. **Delivery gate: verify diff lines + P0 four types.** Before saying "done / ready / committed", run `verify` on the newly added lines and a blind review against the P0 rubric. Any `red` or any open P0 blocks delivery.
+4. **Build green is not acceptance.** A passing `typecheck`/`build` proves compilation, not that the feature works. Acceptance also needs the Spec checklist, four states (UI), and a human smoke pass. Never present "all checks green" as "the task is done".
+
+## 4. Script contract
+
+Paths are relative to the project root. Zero-dependency Node 20+. JSON on stdout, human summary on stderr, exit `0=pass / 1=problem / 2=script error`.
+
+| Moment | Command | Read |
+| :--- | :--- | :--- |
+| Before any edit | `node .vibeall/core/scripts/checkpoint.mjs --files <csv> [--command "<cmd>"]` | `risk`, `reasons`, snapshot or ref id |
+| Before delivery | `node .vibeall/core/scripts/verify.mjs` (default: added diff lines) | `red` blocks; judge each `yellow` |
+| UI change, before delivery | `node .vibeall/core/scripts/state-gate.mjs --files <UI files>` | `missing` states; a quiet skip means nothing was checked |
+| Mode choice | `node .vibeall/core/scripts/detect.mjs` | `mode`, `coverage`, `stack` |
+
+The scripts supply evidence, not conclusions. The agent judges each hit and says why. Exit `2` is a script error: paste stderr, use the manual equivalent, and never pretend the check ran. If a script cannot run (Node < 20, missing file), say so and fall back to a manual checklist.
+
+## 5. Load on demand
+
+| Need | Read |
 | :--- | :--- |
-| 规划：clarify / Spec / Design Gate | `references/planning.md` |
-| 执行：冷启动 / AGENTS.md / Worktree / 双轨调度 / 路由 | `references/execution.md` |
-| 审查：三级漏斗 / 盲审 / P0 门禁 / 反造假 | `references/review.md` |
-| 收尾：converge / 冒烟 / 归档 / Delta / Auto-Guide | `references/closing.md` |
-| 门禁与边界：Hook/CI / 熔断交接 / 不适用 / 复盘 | `references/guardrails.md` |
+| Mode A full flow, Spec shell, blind review, optional worktree | `references/standalone-flow.md` |
+| Mode B three mount points and the three principles | `references/middleware-hooks.md` |
+| Design levels, four-state freeze, plain-language smoke list | `references/design-gate.md` |
+| P0 definition, anti-fake checklist, acceptance bar | `references/gatekeeper-rubric.md` |
+| Spec shell and root AGENTS routing block | `templates/` |
 
-## 推荐搭配
+Mode B in one line: inject acceptance criteria into the host's planning, guard its execution with the scripts, tighten its review with the P0 rubric. Produce no second Spec, run no second review round, steal no scheduling.
 
-- **Superpowers**：通用 SOP 动作层（头脑风暴、计划、Worktree 隔离、子 Agent 编码与审查、收尾）。默认执行层，装了就优先调它。
-- **GitHub Spec Kit / OpenSpec**：Spec 流程的可选替代。已有其一在跑时，Spec 生成与归档交给它，VibeAll 只保留分流、Design Gate 与门禁判断。
-- **Kiro**：IDE 形态的 spec 驱动工具。用户已在 Kiro 里干活时不叠加流程，只借 VibeAll 的 Design Gate、四态与熔断规则。
-
-初始化新项目或改造已有项目时，从 `templates/` 复制：`agents-root.md`（根 AGENTS.md 宪法）、`spec.md`（Spec 模板）、`commands-plan.md`、`commands-handoff.md`（放进目标仓库 `.agents/commands/`）。
+Version 0.2.0.
