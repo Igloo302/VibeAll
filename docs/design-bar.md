@@ -1,0 +1,51 @@
+# Design bar — admitting a new VibeAll skill
+
+Internal maintainer document. Not loaded by agents at runtime; it exists to stop
+the skill family from quietly becoming a bot family. Every candidate skill must
+answer six questions before it enters the repo. One hard veto, five required
+answers.
+
+## The six questions
+
+1. **Trigger** — What exact user intent or project state activates it? A skill
+   without a crisp trigger cannot be routed to and will fire at random or never.
+2. **Input files** — Which files does it read, and are they files the project
+   already has (not a new state file the user must maintain by hand)?
+3. **Gate** — What check decides pass/fail, and what happens on fail
+   (stop, repair loop with a cap, escalate to the user)?
+4. **Output landing** — Where does the result land: which file, diff, or
+   user-visible receipt? "The agent will handle it" is not a landing.
+5. **Upgrade rule** (soft) — How do installed copies get updated without
+   overwriting user edits? May be left undefined at admission, but must be
+   marked as such in the manifest; it is not a hard veto.
+6. **Deterministic anchor (hard veto)** — Does it ship at least one
+   zero-dependency script or hard gate that mechanically verifies something?
+   A pure-prompt skill — persona plus workflow text, no script — is rejected
+   outright. Prompt-only roles are how a skill family becomes a bot family.
+
+## Why this exists
+
+Models are generic and stateless; persona, memory, workflow, and heartbeat are
+all external configuration. A resident bot is that configuration pre-packaged
+with a name. VibeAll deliberately ships the configuration without the bot:
+one agent, on-demand roles. The six questions keep every addition honest
+about which part is mechanism and which part is theatre.
+
+## Frozen until blind-run data (2026-12-21)
+
+From the Orca multi-bot review, these were judged and deliberately NOT built
+before the 72-hour blind run, to keep its variables clean:
+
+- Session-start ritual + hand-maintained INBOX (rejected: solo creators are
+  their own inbox; revisit only with an explicit background patrol).
+- Isolation-trigger rules in SKILL.md (deferred: review isolation already
+  exists; worktree triggers and untrusted-input isolation need blind-run
+  evidence of missed triggers first).
+- OOBE questions about team/inbox (rejected: a skill has no heartbeat
+  process; detect objective input sources instead, later).
+- "No bots" positioning on the README first screen (deferred: target users
+  do not know the thing being opposed; first screen is for user pain).
+
+Post-blind-run candidates: read-only tool scoping for the blind reviewer,
+machine-maintained .vibeall/state.json resume state, silence-on-green
+receipts from the scripts.
