@@ -67,8 +67,21 @@ builds with checkpoints and safety checks on.
 
 ### Removing it
 
-Delete the folders you copied. Nothing else on your machine changes;
-your project files stay exactly as they were.
+Paste this to whichever agent installed it:
+
+```text
+Remove VibeAll completely. Steps: 1) Show me exactly what you are
+about to delete (the vibeall-router skill folder, or the worker
+folder under .agents/skills/ plus its command files under
+.agents/commands/ and any .vibeall/ folder it created) and wait for
+my yes. 2) Delete only those. Do not touch my project files, my
+other skills, or anything VibeAll did not create; if a file was
+edited by me since install, ask before deleting it. 3) Confirm in
+one sentence that it is gone and nothing else changed.
+```
+
+Prefer doing it yourself? Delete those same folders by hand. Either
+way, your project files stay exactly as they were.
 
 ## Two editions: Router and Worker
 
