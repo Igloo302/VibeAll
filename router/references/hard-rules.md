@@ -1,0 +1,37 @@
+# Hard rules from blind-run failures
+
+Load when dispatching, reviewing, or merging. Each rule exists because a real run failed without it (2026-12-21).
+
+
+- **Pipeline order is hard**: plan approval -> build -> review ->
+  verify/merge. Never push, publish, or run acceptance verification
+  before review completes, even when the build looks clean.
+- **Review channel**: dispatch review as a thread with a heterogeneous
+  model chosen explicitly (different family from the builder). Do not
+  route around the local dispatch channel to a cloud agent for
+  heterogeneity; model selection is a dispatch parameter. Verify the
+  provider id from capabilities before claiming a channel is disabled.
+- **Callback budget is mechanical**: count words/chars on return;
+  over-budget returns get sent back for compression, not accepted
+  with a note.
+- **Review conflicts**: when two reviews disagree, adjudicate against
+  primary evidence (source bytes, spec text, test output), never by
+  reviewer seniority or majority. Record the adjudication.
+- **Merge pre-check**: before merging, list uncommitted changes on the
+  target branch and file overlap with the feature branch; resolve
+  ordering first, merge second.
+- **Model division in the brief**: every dispatch brief names the
+  model tier for its role (plan/build/review) per the user's routing
+  table; never leave model choice to dispatch-time improvisation.
+
+- **P0 re-review reuses the reviewer thread**: send only the
+  incremental diff since the reviewed commit plus fix notes. Keeps
+  prompt cache and prevents review-standard drift.
+- **Provisioning close-out**: after installing or upgrading a worker
+  edition or global config, tell the user a fresh session is needed
+  for it to take effect; never assume the running session picked it up.
+- **Session judgment**: context is judged as asset or noise for the
+  next step. Continuous small steps stay; task switch or 2-3 failed
+  rounds means persist to files and restart clean; heavy reading,
+  parallelism, or independent review goes to isolated workers. The
+  user main session is the exception: it stays continuous by default.

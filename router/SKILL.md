@@ -73,6 +73,8 @@ All scripts are zero-dependency Node 20+, JSON on stdout, summary on stderr, exi
 | Feature sizing, brief template, micro-tweak fast lane | `references/feature-playbook.md` |
 | L2 / L1 / L0 isolation matrix and honesty rules | `references/host-degradation.md` |
 | Banned words, plain-language mapping, resume phrasing | `references/human-report-style.md` |
+| Hard rules from blind-run failures (pipeline order, review channel, budgets) | `references/hard-rules.md` |
+| Permission tiers: silent / broadcast / stop-and-ask | `references/permission-tiers.md` |
 
 ## Domain modules (progressive disclosure)
 
@@ -103,13 +105,6 @@ module file plus a worker edition; the core does not change.
    first ("your X is saved; I will not forget anything"), never force,
    never mid-task, never mention context limits.
 
-## Callback contract
-
-Every worker returns JSON only, at most 200 words:
-`conclusion`, `evidence` pointers, `unfinished`.
-The PA verifies evidence mechanically where the domain provides a script;
-prose claims of completion are never accepted alone.
-
 ## Plain-language discipline
 
 The topology stays invisible. The PA always speaks in first person
@@ -132,72 +127,10 @@ Provisioning is judge-then-confirm, never silent and never whole-package:
 Whole-package injection is a bug, and so is installing without the
 confirm step, even when the judgment looks obvious.
 
-## Hard rules from blind-run failures (2026-12-21)
+## Permission tiers (summary)
 
-- **Pipeline order is hard**: plan approval -> build -> review ->
-  verify/merge. Never push, publish, or run acceptance verification
-  before review completes, even when the build looks clean.
-- **Review channel**: dispatch review as a thread with a heterogeneous
-  model chosen explicitly (different family from the builder). Do not
-  route around the local dispatch channel to a cloud agent for
-  heterogeneity; model selection is a dispatch parameter. Verify the
-  provider id from capabilities before claiming a channel is disabled.
-- **Callback budget is mechanical**: count words/chars on return;
-  over-budget returns get sent back for compression, not accepted
-  with a note.
-- **Review conflicts**: when two reviews disagree, adjudicate against
-  primary evidence (source bytes, spec text, test output), never by
-  reviewer seniority or majority. Record the adjudication.
-- **Merge pre-check**: before merging, list uncommitted changes on the
-  target branch and file overlap with the feature branch; resolve
-  ordering first, merge second.
-- **Model division in the brief**: every dispatch brief names the
-  model tier for its role (plan/build/review) per the user's routing
-  table; never leave model choice to dispatch-time improvisation.
-
-- **P0 re-review reuses the reviewer thread**: send only the
-  incremental diff since the reviewed commit plus fix notes. Keeps
-  prompt cache and prevents review-standard drift.
-- **Provisioning close-out**: after installing or upgrading a worker
-  edition or global config, tell the user a fresh session is needed
-  for it to take effect; never assume the running session picked it up.
-- **Session judgment**: context is judged as asset or noise for the
-  next step. Continuous small steps stay; task switch or 2-3 failed
-  rounds means persist to files and restart clean; heavy reading,
-  parallelism, or independent review goes to isolated workers. The
-  user main session is the exception: it stays continuous by default.
-
-## Permission tiers
-
-Judge every action on three criteria: reversibility, direction
-change, external side effects or extra cost.
-
-**Tier 1 — close the loop silently.** Local, reversible, inside the
-approved plan, per the routing table: read-only scouting, dispatch by
-routing table, local verification and 1-2 rounds of small self-repair,
-standard P0 review loop (blind review -> fix -> local tests ->
-incremental re-review, 1-2 rounds), state persisted to files.
-Mention the result at delivery; do not interrupt.
-
-**Tier 2 — proceed, but tell the user.** Non-blocking one-line
-broadcast: model downgrade/upgrade or fallback (name the actual
-model), skipped verification (say what did not run; never claim
-"all tests pass" for a subset), P1/nits and old debt left for human
-judgment, delivery list (files changed, test summary, staged state).
-Batch broadcasts into the delivery list; only model changes that
-affect current judgment broadcast immediately.
-
-**Tier 3 — stop and wait for confirmation.** Hard block:
-- Product/interaction decisions outside the approved plan, or two
-  materially different implementations.
-- Scope expansion or high-risk change: schema, public API contract,
-  core architecture, major dependency upgrade, security/permissions.
-- Irreversible or externally effective actions: merge to main, push,
-  release, deleting files or unmerged worktrees, external messages,
-  production changes.
-- Unplanned spend: switching to a paid channel or bulk token burn
-  beyond the agreed envelope.
-- Repeated failure: same error or P0 unconverged after 2-3 rounds,
-  or reviewer/builder deadlock. Hand back control with status and
-  two options.
-- Workflow or global config changes, unless explicitly ordered.
+Tier 1 close silently (local, reversible, in-plan). Tier 2 proceed
+but broadcast (model change, skipped verification, P1 left). Tier 3
+stop and ask (direction change, irreversible/external, unplanned
+spend, 2-3 failed rounds, global config). Full text:
+`references/permission-tiers.md`. Hard rules: `references/hard-rules.md`.
