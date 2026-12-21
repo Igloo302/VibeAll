@@ -22,7 +22,7 @@ If a target project already has VibeAll Coding installed, PA **reuses** its inte
   - `feature-playbook.md` — sizing rules (1–3 smoke items, 10–15 min loop, split > 4 items), four-section brief template with good/bad examples, micro-tweak fast lane.
   - `host-degradation.md` — L2 (subagent) / L1 (headless CLI) / L0 (chat-only handoff) isolation table and honesty rules.
   - `human-report-style.md` — banned words table, plain-language mapping, first-person voice, memory-continuity resume phrasing.
-- `router/coding/scripts/` (zero-dependency Node 20+ ESM, deterministic anchors per `docs/design-bar.md`)
+- `router/scripts/` (zero-dependency Node 20+ ESM, deterministic anchors per `docs/design-bar.md`)
   - `dispatch.mjs` — validates required brief fields and mechanical `done_when` checks; writes `.vibeall/dispatch/<job-id>/brief.md` and `status.json` (git `HEAD` or file `mtime` baseline + timestamp).
   - `audit-receipt.mjs` — verifies `done_when` coverage, verdict presence, local evidence path existence, and verify hash freshness against current files on disk.
   - `session-check.mjs` — reads `.vibeall/state.json` and emits raw signal JSON (`PROJECT_SWITCH` / `UNFINISHED_JOB` / `OK`) with no judgment prose.
@@ -31,13 +31,13 @@ If a target project already has VibeAll Coding installed, PA **reuses** its inte
 
 ```bash
 # 1. Check session continuity signals
-node router/coding/scripts/session-check.mjs --project my-app
+node router/scripts/session-check.mjs --project my-app
 
 # 2. Validate and persist a job brief
-node router/coding/scripts/dispatch.mjs --input brief.json
+node router/scripts/dispatch.mjs --input brief.json
 
 # 3. Audit a worker's completion receipt
-node router/coding/scripts/audit-receipt.mjs --receipt receipt.json --job-id add-csv-export
+node router/scripts/audit-receipt.mjs --receipt receipt.json --job-id add-csv-export
 ```
 
 All scripts print JSON to stdout and a one-line summary to stderr. Exit codes: `0` pass, `1` blocked/rejected, `2` script error.

@@ -78,7 +78,7 @@ Intermediate users who can install a skill, read a rough diff, or at least eyeba
 
 ## Directory
 
-- `router/` — dispatch layer for personal agents, by domain (coding v0.1).
+- `router/` — dispatch layer for personal agents, domain-agnostic (v0.1).
 - `worker/` — execution layer skill: router, four references, two templates.
 - `blindrun/` — copyable `.vibeall/` distribution, route block, seven scripts, blindrun protocol.
 - `docs/` — long-form methodology notes (Chinese, legacy): `vibe-coding.md`, `model-routing.md`, `vibe-pm.md`.

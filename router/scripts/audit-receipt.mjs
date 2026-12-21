@@ -5,7 +5,7 @@
 // Zero dependencies, Node 20+.
 //
 // Usage:
-//   node router/coding/scripts/audit-receipt.mjs --receipt receipt.json [--job-id <id>] [--status <status.json>] [--root <dir>]
+//   node router/scripts/audit-receipt.mjs --receipt receipt.json [--job-id <id>] [--status <status.json>] [--root <dir>]
 //
 // Exit codes: 0 verified / 1 fake or incomplete receipt / 2 script error
 
@@ -16,7 +16,7 @@ import path from 'node:path';
 const VALID_VERDICTS = new Set(['pass', 'fail', 'blocked', 'skipped']);
 
 const HELP = `Usage:
-  node router/coding/scripts/audit-receipt.mjs --receipt <receipt.json> [--job-id <id>] [--status <status.json>] [--root <dir>]
+  node router/scripts/audit-receipt.mjs --receipt <receipt.json> [--job-id <id>] [--status <status.json>] [--root <dir>]
 
 Checks:
   1. Every expected done_when item has a verdict (must be "pass" to succeed).

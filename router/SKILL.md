@@ -1,9 +1,9 @@
 ---
-name: vibeall-router-coding
+name: vibeall-router
 description: Personal Agent (PA) dispatch layer for VibeAll. Use when a personal agent handles user requests that may involve coding, UI tweaks, or feature work. Triages chat vs micro-tweak vs full feature, runs the star dispatch contract with cold-start workers, avoids double review when VibeAll Coding is installed, and degrades cleanly by host capability.
 ---
 
-# VibeAll Router Coding — Dispatch Module
+# VibeAll Router — Dispatch Layer
 
 **Core idea: the PA coordinates; cold-start workers execute; scripts verify.** Keep the main session clean for the user. Never paste raw logs or large code blocks into chat, and never claim completion from prose alone.
 
@@ -23,12 +23,12 @@ If a micro-tweak grows past 3 files, alters behavior, or hits a risky path (auth
 
 1. **1 project = 1 main session.** Check session continuity before starting work:
    ```bash
-   node router/coding/scripts/session-check.mjs [--project <id>]
+   node router/scripts/session-check.mjs [--project <id>]
    ```
    Handles raw signals only (`PROJECT_SWITCH` / `UNFINISHED_JOB` / `OK`).
 2. **1 feature = 1 job.** Each job gets a self-contained brief with four required fields: `goal`, `boundary`, `return_format`, and `done_when` (at least one mechanically checkable item). Validate and write it before dispatch:
    ```bash
-   node router/coding/scripts/dispatch.mjs --input <brief.json>
+   node router/scripts/dispatch.mjs --input <brief.json>
    ```
    Writes `.vibeall/dispatch/<job-id>/brief.md` and `status.json` (git `HEAD` or file `mtime` baseline + timestamp). Missing fields or non-checkable `done_when` exit `1`.
 3. **Serial single-lane coding.** Dispatch one coding worker at a time, cold-start, with only the brief and workspace path. Do **not** pass chat history.
@@ -36,7 +36,7 @@ If a micro-tweak grows past 3 files, alters behavior, or hits a risky path (auth
 5. **Callback budget.** Worker returns JSON only, **≤ 200 words**: `conclusion`, `evidence` pointers, and `unfinished`.
 6. **PA verification.** Verify with:
    ```bash
-   node router/coding/scripts/audit-receipt.mjs --receipt <receipt.json> --job-id <job-id>
+   node router/scripts/audit-receipt.mjs --receipt <receipt.json> --job-id <job-id>
    ```
    PA checks `done_when` item-by-item coverage, evidence path existence, and verify hash freshness. **Do not perform a second code review in the main session.**
 
