@@ -72,3 +72,19 @@ Open questions sent to Gemini + DeepSeek review 2026-12-21: injection
 timing (silent vs explicit confirm), multi-router conflicts, version
 coupling cost, packaging on skills.sh, and whether deciding before the
 blind runs is premature.
+
+Review outcome (Gemini + DeepSeek, 2026-12-21): provisioning capability
+adopted in principle; three corrections locked.
+- Worker still listed independently (single repo, dual entry): most
+  target users live in coding tools, not a PA; router provisioning is
+  the PA path, not the only path. Bundled templates use non-discoverable
+  suffixes under assets/ to avoid skills.sh auto-discovery pollution.
+- No silent injection: explicit one-sentence confirm merged into the
+  first dispatch confirmation; controlled comment block only;
+  provision script owns atomic install/uninstall, manifest with
+  router-id + worker_version + contract_version, monotonic upgrade only
+  (never downgrade, never overwrite user-modified core files), and a
+  local-only exclude option for shared/team repos.
+- Timing: freeze the contract on paper now (manifest fields, detect /
+  provision status enums, detect JSON capped ~1.5KB, router reads zero
+  source lines); build provisioning only after both blind runs pass.
