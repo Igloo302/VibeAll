@@ -71,3 +71,8 @@ The scripts supply evidence, not conclusions. The agent judges each hit and says
 Mode B in one line: inject acceptance criteria into the host's planning, guard its execution with the scripts, tighten its review with the P0 rubric. Produce no second Spec, run no second review round, steal no scheduling.
 
 Version 0.2.0.
+
+Slash commands ship with this skill and install into the project
+`.agents/commands/`: `/plan` (read-only plan, approval gate),
+`/review` (independent blind review), `/handoff` (clean close-out).
+They are thin entry points into the steps above, not copies of them.

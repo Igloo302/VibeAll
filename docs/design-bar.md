@@ -104,3 +104,8 @@ domains pollute triggers, manifest, and user trust. Provisioning is judge-then-c
 the user confirms exactly what will be installed in one sentence
 before any write, then only the confirmed domain(s) are installed.
 No silent install, no whole-package install, even when obvious.
+
+Worker installs include slash commands (/plan, /review, /handoff)
+into the project .agents/commands/ — deterministic entry points are
+part of the worker edition, standalone or provisioned. Dropping them
+in the v0.2.0 slimming was an error (Larry, 2026-12-21).
