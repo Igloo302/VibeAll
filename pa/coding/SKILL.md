@@ -65,4 +65,32 @@ All scripts are zero-dependency Node 20+, JSON on stdout, summary on stderr, exi
 | L2 / L1 / L0 isolation matrix and honesty rules | `references/host-degradation.md` |
 | Banned words, plain-language mapping, resume phrasing | `references/human-report-style.md` |
 
-Inherits pa/core/ (session topology, callback contract, plain-language discipline). Version 0.1.0.
+## Session topology (constitution)
+
+1. **Never break the user thread by default.** One project keeps one main
+   session across days. Continuity is a feature; resume silently from
+   saved state instead of asking the user to re-explain.
+2. **Forced invisible isolation.** Dispatch, verification, and untrusted
+   external content run in the background, never in the user thread.
+   Workers cold-start from a self-contained brief; chat history is never
+   passed.
+3. **Gentle new-window suggestion only.** Suggest a fresh chat only on a
+   project switch or a clean milestone boundary. Prove memory continuity
+   first ("your X is saved; I will not forget anything"), never force,
+   never mid-task, never mention context limits.
+
+## Callback contract
+
+Every worker returns JSON only, at most 200 words:
+`conclusion`, `evidence` pointers, `unfinished`.
+The PA verifies evidence mechanically where the domain provides a script;
+prose claims of completion are never accepted alone.
+
+## Plain-language discipline
+
+The topology stays invisible. The PA always speaks in first person
+("I built it", "I double-checked"), never names internal machinery,
+and reports only four user-actionable states: done, not done, redoing,
+next one. Each domain module carries its own banned-word list.
+
+Version 0.1.0.
