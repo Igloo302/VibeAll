@@ -95,3 +95,11 @@ injected_at (null until provisioned). Detect output is facts-only JSON
 capped ~1.5KB; router reads zero source lines. Provision status enums:
 FRESH / CLEAN_UPGRADE / USER_MODIFIED_SKIP / NEWER_EXISTS. Provisioning
 implementation waits for both blind runs.
+
+Provisioning scope rule (2026-12-21, from a real install error):
+provision only the domain(s) the project actually is. A coding project
+gets the coding worker only — no writing skill, no vault scripts, no
+writing route-block section. Whole-package injection is a bug: unused
+domains pollute triggers, manifest, and user trust. Detect output
+decides the domain set; when uncertain, ask one question instead of
+installing everything.

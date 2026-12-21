@@ -94,3 +94,12 @@ and reports only four user-actionable states: done, not done, redoing,
 next one. Each domain module carries its own banned-word list.
 
 Version 0.1.0.
+
+## Provisioning scope
+
+When provisioning a worker into a project, install only the domain(s)
+the project actually is, per detect facts. A coding project gets the
+coding worker only: no other-domain skills, scripts, manifest entries,
+or route-block sections. Whole-package injection is a bug. When the
+domain set is uncertain, ask one question; never install everything
+to be safe.
