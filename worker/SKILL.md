@@ -1,5 +1,5 @@
 ---
-name: vibeall
+name: vibeall-worker-coding
 description: Vibe coding workflow router. Use when the user asks an AI to write code, start a project, add a feature, refactor, or when a long chat loses context, fixing A breaks B, or the agent loops on one error. Detects whether VibeAll runs standalone or on top of an existing spec skill, triages by task semantics, and enforces four red lines with deterministic scripts. Host-agnostic.
 ---
 

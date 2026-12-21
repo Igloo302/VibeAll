@@ -3,6 +3,17 @@
 A field-tested workflow for vibe coding: keep the session as RAM and the filesystem as disk, route work by task semantics, and put deterministic gates under the parts a model cannot be trusted with. v0.2.0.
 
 One author, several personal projects (apps, XR, desktop tools), several AI subscription pools. The flow has run in real projects, but the sample is exactly that. Team scenarios and multiple people editing one Spec are not validated.
+## Two editions: Router and Worker
+
+- **Router** (`router/`): dispatch layer installed on a personal agent.
+  Triage, briefs, dispatch, mechanical verification, plain-language
+  reports. Cheap tokens, clean context.
+- **Worker** (`worker/`): execution layer installed in the project the
+  coding agent works on. Checkpoint, verify, state gates, blind review.
+  Heavy token burn sinks here by design.
+
+Each works alone; together they are the full form. The router never
+re-reviews what the worker already reviewed.
 
 ## The problem
 
@@ -36,15 +47,15 @@ Do not open a Spec because a diff touched three files. Classify by semantics:
 
 Four red lines hold in both modes: snapshot before change and pause on high risk; stop after the same error three times; verify added diff lines plus the P0 four types before delivery; never pass off "build green" as acceptance.
 
-## Personal Agent Skill (`skill/`)
+## Worker Skill (`worker/`)
 
-- `skill/SKILL.md` — the router: mode detection, semantic triage, four red lines, script contract, on-demand pointers. Under 100 lines.
-- `skill/references/` — four files loaded only when needed:
+- `worker/SKILL.md` — the worker router: mode detection, semantic triage, four red lines, script contract, on-demand pointers. Under 100 lines.
+- `worker/references/` — four files loaded only when needed:
   - `standalone-flow.md` (Mode A: one-page Spec shell, blind review, optional worktree entry)
   - `middleware-hooks.md` (Mode B: three mount points, three principles)
   - `design-gate.md` (L0/L1/L2, four-state freeze, plain-language smoke list)
   - `gatekeeper-rubric.md` (P0 four types, anti-fake checklist, acceptance bar)
-- `skill/templates/` — a minimal Spec shell and a root `AGENTS.md` routing block.
+- `worker/templates/` — a minimal Spec shell and a root `AGENTS.md` routing block.
 
 ## 72-hour blindrun (`blindrun/`)
 

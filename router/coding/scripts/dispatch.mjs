@@ -4,8 +4,8 @@
 // Zero dependencies, Node 20+.
 //
 // Usage:
-//   node pa/coding/scripts/dispatch.mjs --input brief.json [--root <dir>] [--job-id <id>] [--files a,b]
-//   node pa/coding/scripts/dispatch.mjs --goal "..." --boundary "..." --return-format "..." \
+//   node router/coding/scripts/dispatch.mjs --input brief.json [--root <dir>] [--job-id <id>] [--files a,b]
+//   node router/coding/scripts/dispatch.mjs --goal "..." --boundary "..." --return-format "..." \
 //     --done-when "..." [--done-when "..."] [--job-id <id>] [--files a,b] [--root <dir>]
 //
 // Output (stdout JSON): validation result, job_id, paths, baseline snapshot, exit 0/1/2.
@@ -19,8 +19,8 @@ import { promisify } from 'node:util';
 const execFileP = promisify(execFile);
 
 const HELP = `Usage:
-  node pa/coding/scripts/dispatch.mjs --input <brief.json> [--root <dir>] [--job-id <id>] [--files a,b]
-  node pa/coding/scripts/dispatch.mjs --goal "..." --boundary "..." --return-format "..." --done-when "..." [--root <dir>]
+  node router/coding/scripts/dispatch.mjs --input <brief.json> [--root <dir>] [--job-id <id>] [--files a,b]
+  node router/coding/scripts/dispatch.mjs --goal "..." --boundary "..." --return-format "..." --done-when "..." [--root <dir>]
 
 Required brief fields:
   goal           Non-empty string
