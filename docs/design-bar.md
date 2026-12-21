@@ -49,3 +49,26 @@ before the 72-hour blind run, to keep its variables clean:
 Post-blind-run candidates: read-only tool scoping for the blind reviewer,
 machine-maintained .vibeall/state.json resume state, silence-on-green
 receipts from the scripts.
+
+## Router single-entry provisioning (proposed 2026-12-21, under review)
+
+Larry proposal: the Router is the only thing a user installs. It scans
+the target project, judges domain and existing setup, and provisions the
+matching worker skill into the project (.vibeall/ + AGENTS.md route
+block) so cold-start workers load it automatically. Upgrades are
+applied by the Router with a diff report. Worker skills ship inside the
+Router package and are not listed separately. This absorbs the planned
+no-model init tool into the Router.
+
+Invariants that must hold if adopted:
+- Token burn sinks into the worker; provisioning judgment reads file
+  facts (detect script output), not source code in the router session.
+- Injection is checkpoint-first, reversible, and never overwrites user
+  modifications by default.
+- Each edition still works alone; provisioning is convenience, not a
+  hard dependency.
+
+Open questions sent to Gemini + DeepSeek review 2026-12-21: injection
+timing (silent vs explicit confirm), multi-router conflicts, version
+coupling cost, packaging on skills.sh, and whether deciding before the
+blind runs is premature.
