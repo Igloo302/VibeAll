@@ -3,6 +3,61 @@
 A field-tested workflow for vibe coding: keep the session as RAM and the filesystem as disk, route work by task semantics, and put deterministic gates under the parts a model cannot be trusted with. v0.2.0.
 
 One author, several personal projects (apps, XR, desktop tools), several AI subscription pools. The flow has run in real projects, but the sample is exactly that. Team scenarios and multiple people editing one Spec are not validated.
+## Install (5 minutes, no coding needed)
+
+You need: an AI agent you already use (a personal assistant, or a
+coding tool like Claude Code / Codex / Cursor), and Node 20+ for the
+safety-check scripts. Check Node by running `node --version` in a
+terminal; if it errors, install it from nodejs.org first.
+
+### Which piece do you want?
+
+- **You mostly chat with a personal assistant** and ask it to build
+  things for you: install the **Router**. It plans, sends the work
+  out, double-checks the result, and reports back in plain language.
+- **You sit in a coding tool yourself**: install a **Worker** into
+  your project. It adds checkpoints, safety checks, and slash
+  commands like `/plan` and `/review`.
+- Both together is the full setup, but either one works alone.
+
+### Option A: Router (personal assistant)
+
+1. Download this repo (green Code button -> Download ZIP, or
+   `git clone https://github.com/Igloo302/VibeAll`).
+2. Copy the `router/` folder into your assistant's skills folder.
+   Not sure where that is? Ask your assistant: "where do I put a
+   custom skill?" and give it the folder.
+3. Start a new chat and say: "Use VibeAll Router for my next task."
+   It will ask what you want to build, confirm before installing
+   anything into your project, and handle the rest.
+
+### Option B: Worker (coding tool, per project)
+
+Pick the folder for what you are making: `worker/` (coding),
+`worker-pm/` (product planning), `worker-design/` (design).
+Install only the one that matches your project.
+
+1. Copy that folder into your project's `.agents/skills/`
+   (create the folders if they do not exist).
+2. Copy its `commands/` files into your project's `.agents/commands/`.
+   Now `/plan`, `/review`, and friends work in your coding tool.
+3. Open your coding tool in the project and type `/plan` followed by
+   what you want. Approve the plan, and it builds with checkpoints
+   and safety checks on.
+
+### What you should see
+
+- Before building: a short plan you approve (no plan, no build).
+- During: quiet progress, questions only when a real choice is yours.
+- After: what was done, how it was double-checked, and 1-3 things
+  for you to try. If a check fails, it says so plainly and fixes it
+  instead of claiming success.
+
+### Removing it
+
+Delete the folders you copied. Nothing else on your machine changes;
+your project files stay exactly as they were.
+
 ## Two editions: Router and Worker
 
 - **Router** (`router/`): dispatch layer installed on a personal agent.
