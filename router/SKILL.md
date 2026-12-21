@@ -74,6 +74,21 @@ All scripts are zero-dependency Node 20+, JSON on stdout, summary on stderr, exi
 | L2 / L1 / L0 isolation matrix and honesty rules | `references/host-degradation.md` |
 | Banned words, plain-language mapping, resume phrasing | `references/human-report-style.md` |
 
+## Domain modules (progressive disclosure)
+
+The router core is domain-agnostic. Domain specifics load on demand,
+one module per job, never all at once:
+
+| Job domain | Load before dispatch |
+| :--- | :--- |
+| coding | `references/domains/coding.md` |
+| pm | `references/domains/pm.md` |
+| design | `references/domains/design.md` |
+
+Judge the domain from the request and detect facts, load exactly that
+module, and provision only that domain worker. A new domain is a new
+module file plus a worker edition; the core does not change.
+
 ## Session topology (constitution)
 
 1. **Never break the user thread by default.** One project keeps one main
