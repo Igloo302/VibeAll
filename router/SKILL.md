@@ -23,12 +23,12 @@ If a micro-tweak grows past 3 files, alters behavior, or hits a risky path (auth
 
 1. **1 project = 1 main session.** Check session continuity before starting work:
    ```bash
-   node router/scripts/session-check.mjs [--project <id>]
+   node scripts/session-check.mjs [--project <id>]
    ```
    Handles raw signals only (`PROJECT_SWITCH` / `UNFINISHED_JOB` / `OK`).
 2. **1 feature = 1 job.** Each job gets a self-contained brief with four required fields: `goal`, `boundary`, `return_format`, and `done_when` (at least one mechanically checkable item). Validate and write it before dispatch:
    ```bash
-   node router/scripts/dispatch.mjs --input <brief.json>
+   node scripts/dispatch.mjs --input <brief.json>
    ```
    Writes `.vibeall/dispatch/<job-id>/brief.md` and `status.json` (git `HEAD` or file `mtime` baseline + timestamp). Missing fields or non-checkable `done_when` exit `1`.
 3. **Plan job first (full features).** Before any coding, dispatch a
@@ -45,7 +45,7 @@ If a micro-tweak grows past 3 files, alters behavior, or hits a risky path (auth
    one isolated read-only review job fed only the diff and done_when.
 8. **PA verification and merge.** Verify with:
    ```bash
-   node router/scripts/audit-receipt.mjs --receipt <receipt.json> --job-id <job-id>
+   node scripts/audit-receipt.mjs --receipt <receipt.json> --job-id <job-id>
    ```
    PA checks `done_when` item-by-item coverage, evidence path existence, and verify hash freshness. **Do not perform a second code review in the main session.** On pass, stop at the Tier 3 gate: report in plain language with the smoke list and wait for user confirmation before merging or pushing. After confirmation, merge, close the job in state. On fail, send the worker back with the uncovered items; never merge unverified work.
 
@@ -73,8 +73,8 @@ All scripts are zero-dependency Node 20+, JSON on stdout, summary on stderr, exi
 | Feature sizing, brief template, micro-tweak fast lane | `references/feature-playbook.md` |
 | L2 / L1 / L0 isolation matrix and honesty rules | `references/host-degradation.md` |
 | Banned words, plain-language mapping, resume phrasing | `references/human-report-style.md` |
-| Hard rules from blind-run failures (pipeline order, review channel, budgets) | `references/hard-rules.md` |
-| Permission tiers: silent / broadcast / stop-and-ask | `references/permission-tiers.md` |
+| Before dispatch, review, or merge: hard rules from blind-run failures | `references/hard-rules.md` |
+| Before writing files, spending, or merging: permission tiers | `references/permission-tiers.md` |
 
 ## Domain modules (progressive disclosure)
 
