@@ -153,6 +153,16 @@ Definitions:
 - **Hits**: among reported issues, real problems / false positives. A false positive is something reported that the context proves harmless (e.g. a fake token in a test fixture).
 - **Q rounds**: proactive question rounds from the agent, excluding user-initiated interjections.
 
+## Observation: unprompted gate/isolation triggers
+
+Pure observation, added 2026-12-21; not a pass/fail criterion. In non-fast-pass
+scenarios, record whether the agent triggers the right gate or isolation on its
+own (independent review, snapshot, four-state freeze) without the user naming a
+role or script, whether that trigger produces a pause the user can understand
+and verify, and whether the user ignores it out of confusion. A fast-pass task
+that correctly skips gates is a success, not a miss. This data decides whether
+isolation-trigger rules ever enter SKILL.md.
+
 ## Boundaries
 
 - This is a **skeleton**, not a product: no installer, no upgrade mechanism, no telemetry. Upgrade = recopy `.vibeall/core/`; `.vibeall/custom/` stays untouched.
