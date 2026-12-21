@@ -4,7 +4,15 @@
 // truncation coverage, and check whether the ?vibe_state= debug switch is wired.
 // Non-UI files degrade to a boundary-input self-check list. Zero dependencies, Node 20+.
 //
-// Usage: node .vibeall/core/scripts/state-gate.mjs --files src/List.tsx
+// UI platforms detected:
+//   Web        .jsx .tsx .vue .svelte, and .js/.mjs/.ts that look like components
+//   SwiftUI    .swift importing SwiftUI or declaring a View
+//   Compose    .kt/.kts containing @Composable
+//   Flutter    .dart containing Widget
+// The ?vibe_state= debug switch is a Web-only concept; non-Web files are not penalized
+// for not having it.
+//
+// Usage: node .vibeall/core/scripts/state-gate.mjs --files src/List.tsx,App/ListView.swift
 // Exit codes: 0 pass / 1 missing states or debug switch / 2 script error
 
 import { promises as fs } from 'node:fs';
@@ -27,19 +35,34 @@ function say(msg) {
   process.stderr.write(msg + '\n', 'utf8');
 }
 
-const UI_EXT = new Set(['.jsx', '.tsx', '.vue', '.svelte']);
+const WEB_UI_EXT = new Set(['.jsx', '.tsx', '.vue', '.svelte']);
 const JOINT_EXT = new Set(['.js', '.mjs', '.ts']);
 
-function looksLikeUi(rel, content) {
+function looksLikeWebUi(rel, content) {
   const ext = path.extname(rel).toLowerCase();
-  if (UI_EXT.has(ext)) return true;
+  if (WEB_UI_EXT.has(ext)) return true;
   if (JOINT_EXT.has(ext)) {
     return /className\s*=|React\.|useState|useEffect|return\s*\(\s*<|<[A-Z][A-Za-z0-9]*[\s/>]/.test(content);
   }
   return false;
 }
 
-const STATE_RULES = {
+// Returns 'web' | 'swiftui' | 'compose' | 'flutter' | null.
+function detectPlatform(rel, content) {
+  const ext = path.extname(rel).toLowerCase();
+  if (looksLikeWebUi(rel, content)) return 'web';
+  if (ext === '.swift') {
+    // SwiftUI view: imports SwiftUI or conforms to the View protocol.
+    if (/import\s+SwiftUI\b/.test(content)) return 'swiftui';
+    if (/:\s*(?:some\s+)?View\b/.test(content) || /\bsome\s+View\b/.test(content)) return 'swiftui';
+    return null;
+  }
+  if ((ext === '.kt' || ext === '.kts') && /@Composable\b/.test(content)) return 'compose';
+  if (ext === '.dart' && /\bWidget\b/.test(content)) return 'flutter';
+  return null;
+}
+
+const WEB_STATE_RULES = {
   loading: [
     { re: /\b(is)?loading\b/i, label: 'loading flag' },
     { re: /\bskeleton\b/i, label: 'skeleton' },
@@ -67,6 +90,103 @@ const STATE_RULES = {
   ],
 };
 
+const SWIFTUI_STATE_RULES = {
+  loading: [
+    { re: /\bProgressView\s*\(/, label: 'ProgressView' },
+    { re: /\b(is)?loading\b/i, label: 'loading flag' },
+    { re: /\bspinner\b/i, label: 'spinner' },
+    { re: /loading|please wait/i, label: 'loading copy' },
+  ],
+  empty: [
+    { re: /\bContentUnavailableView\b/, label: 'ContentUnavailableView' },
+    { re: /\.isEmpty\b/, label: 'isEmpty check' },
+    { re: /\b(is)?empty\b/i, label: 'empty flag' },
+    { re: /no (data|results|items)|nothing here|empty state/i, label: 'empty copy' },
+    { re: /EmptyState|EmptyPlaceholder/, label: 'empty-state view' },
+  ],
+  error: [
+    { re: /\.alert\s*\(|\balert\s*\(/, label: 'alert presentation' },
+    { re: /\b(is)?error\b/i, label: 'error flag' },
+    { re: /\bcatch\b/, label: 'catch branch' },
+    { re: /failed|error|retry|something went wrong/i, label: 'error/retry copy' },
+    { re: /ErrorState|ErrorView|ErrorBoundary/, label: 'error view' },
+  ],
+  truncation: [
+    { re: /\.lineLimit\s*\(|\blineLimit\b/, label: 'lineLimit' },
+    { re: /\.truncationMode\s*\(/, label: 'truncationMode' },
+    { re: /\btruncate\b/i, label: 'truncate' },
+    { re: /\.prefix\s*\(/, label: 'prefix truncation' },
+    { re: /maximumNumberOfLines/, label: 'maximumNumberOfLines' },
+  ],
+};
+
+const COMPOSE_STATE_RULES = {
+  loading: [
+    { re: /\bCircularProgressIndicator\b|\bLinearProgressIndicator\b/, label: 'progress indicator' },
+    { re: /\b(is)?loading\b/i, label: 'loading flag' },
+    { re: /\bspinner\b/i, label: 'spinner' },
+    { re: /loading|please wait/i, label: 'loading copy' },
+  ],
+  empty: [
+    { re: /\bisEmpty\s*\(\)/, label: 'isEmpty check' },
+    { re: /\b(is)?empty\b/i, label: 'empty flag' },
+    { re: /no (data|results|items)|nothing here|empty state/i, label: 'empty copy' },
+    { re: /EmptyState|EmptyPlaceholder/, label: 'empty-state composable' },
+  ],
+  error: [
+    { re: /\b(is)?error\b/i, label: 'error flag' },
+    { re: /\bcatch\b/, label: 'catch branch' },
+    { re: /failed|error|retry|something went wrong/i, label: 'error/retry copy' },
+    { re: /ErrorState|ErrorContent/, label: 'error composable' },
+  ],
+  truncation: [
+    { re: /\bmaxLines\s*=/, label: 'maxLines' },
+    { re: /\bTextOverflow\.Ellipsis\b/, label: 'ellipsis overflow' },
+    { re: /\boverflow\s*=/, label: 'overflow' },
+    { re: /\btruncate\b/i, label: 'truncate' },
+  ],
+};
+
+const FLUTTER_STATE_RULES = {
+  loading: [
+    { re: /\bCircularProgressIndicator\b|\bLinearProgressIndicator\b/, label: 'progress indicator' },
+    { re: /\b(is)?loading\b/i, label: 'loading flag' },
+    { re: /\bspinner\b/i, label: 'spinner' },
+    { re: /loading|please wait/i, label: 'loading copy' },
+  ],
+  empty: [
+    { re: /\bisEmpty\b/, label: 'isEmpty check' },
+    { re: /\b(is)?empty\b/i, label: 'empty flag' },
+    { re: /no (data|results|items)|nothing here|empty state/i, label: 'empty copy' },
+    { re: /EmptyState|EmptyPlaceholder/, label: 'empty-state widget' },
+  ],
+  error: [
+    { re: /\b(is)?error\b/i, label: 'error flag' },
+    { re: /\bcatch\b/, label: 'catch branch' },
+    { re: /failed|error|retry|something went wrong/i, label: 'error/retry copy' },
+    { re: /ErrorState|ErrorWidget/, label: 'error widget' },
+  ],
+  truncation: [
+    { re: /\bTextOverflow\.ellipsis\b/, label: 'ellipsis overflow' },
+    { re: /\bmaxLines\s*:/, label: 'maxLines' },
+    { re: /\boverflow\s*:/, label: 'overflow' },
+    { re: /\btruncate\b/i, label: 'truncate' },
+  ],
+};
+
+function rulesFor(platform) {
+  switch (platform) {
+    case 'swiftui':
+      return SWIFTUI_STATE_RULES;
+    case 'compose':
+      return COMPOSE_STATE_RULES;
+    case 'flutter':
+      return FLUTTER_STATE_RULES;
+    default:
+      return WEB_STATE_RULES;
+  }
+}
+
 function findEvidence(lines, rules) {
   for (let i = 0; i < lines.length; i++) {
     for (const r of rules) {
@@ -88,7 +208,7 @@ const BOUNDARY_CHECKLIST = [
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    say('Usage: state-gate.mjs --files src/Comp.tsx');
+    say('Usage: state-gate.mjs --files src/Comp.tsx,App/ListView.swift');
     out({ usage: 'state-gate.mjs --files <csv>' });
     return 0;
   }
@@ -112,26 +232,43 @@ async function main() {
       results.push({ file: rel, is_ui: false, error: 'read failed' });
       continue;
     }
-    if (!looksLikeUi(rel, content)) {
+    const platform = detectPlatform(rel, content);
+    if (!platform) {
       nonUi.push(rel);
       continue;
     }
+    const isWeb = platform === 'web';
     const lines = content.split(/\r?\n/);
+    const rules = rulesFor(platform);
     const states = {};
     const missing = [];
-    for (const [key, rules] of Object.entries(STATE_RULES)) {
-      const ev = findEvidence(lines, rules);
+    for (const [key, stateRules] of Object.entries(rules)) {
+      const ev = findEvidence(lines, stateRules);
       states[key] = ev ? { present: true, ...ev } : { present: false };
       if (!ev) missing.push(key);
     }
-    const vibeSwitch =
-      /vibe_state/.test(content) || /['"]vibe_state['"]/.test(content) || /get\(['"]vibe_state['"]\)/.test(content);
+    // ?vibe_state= is a Web debug switch; non-Web platforms are not expected to have it.
+    const vibeSwitch = isWeb
+      ? /vibe_state/.test(content) ||
+        /['"]vibe_state['"]/.test(content) ||
+        /get\(['"]vibe_state['"]\)/.test(content)
+      : null;
 
     if (missing.length) anyMissing = true;
-    if (!vibeSwitch) anyMissing = true;
+    if (isWeb && !vibeSwitch) anyMissing = true;
 
-    say(`${rel}: missing [${missing.join(', ') || 'none'}]${vibeSwitch ? '' : ', no ?vibe_state= debug switch'}`);
-    results.push({ file: rel, is_ui: true, states, missing, vibe_state_switch: vibeSwitch });
+    say(
+      `${rel} [${platform}]: missing [${missing.join(', ') || 'none'}]` +
+        (isWeb && !vibeSwitch ? ', no ?vibe_state= debug switch' : '')
+    );
+    results.push({
+      file: rel,
+      platform,
+      is_ui: true,
+      states,
+      missing,
+      vibe_state_switch: vibeSwitch,
+    });
   }
 
   out({

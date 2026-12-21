@@ -19,6 +19,36 @@ Two skills, six zero-dependency Node scripts:
 
 All scripts: zero third-party dependencies, Node 20+, UTF-8 output, JSON on stdout, human summary on stderr, exit codes `0=pass / 1=problem found / 2=script error`.
 
+## Supported languages
+
+The coding scripts are not JavaScript-only. Coverage differs per script because the checks do.
+
+**`verify.mjs`** scans these extensions:
+
+| Family | Extensions |
+| :--- | :--- |
+| JS/TS | `.js` `.mjs` `.cjs` `.jsx` `.ts` `.tsx` `.vue` `.svelte` |
+| Apple / JVM | `.swift` `.kt` `.kts` `.java` `.cs` |
+| Scripting | `.py` `.rb` `.php` |
+| Systems / C | `.go` `.rs` `.c` `.h` `.cpp` `.hpp` |
+
+- **Every scanned language:** exposed-secret patterns, hardcoded token/password assignment, `TODO/FIXME/XXX/HACK`, `mock/placeholder/dummy`, and empty `catch` (JS `catch (e) {}`, Swift `catch {}` / `catch let e {}`, Kotlin/Java/C# `catch (Type e) {}`, including comment-only bodies).
+- **JS/TS family only:** fake `setTimeout` async, `localStorage` persistence, `process.env` usage, dead local imports. These have no meaning in Swift/Go/etc., so they are skipped rather than reported as false positives.
+- **No silent skipping:** a file outside the list is reported on stderr with its extension and appears in the JSON `skipped` array. If every candidate is filtered out, the script exits `1` and refuses to print a pass — a zero-file run is never a green light.
+
+**`state-gate.mjs`** recognizes four UI platforms:
+
+| Platform | Detection | State keywords |
+| :--- | :--- | :--- |
+| Web | `.jsx` `.tsx` `.vue` `.svelte`, or `.js/.mjs/.ts` that look like components | loading/skeleton/spinner, empty/no-data, error/catch/retry, truncate/line-clamp/ellipsis |
+| SwiftUI | `.swift` importing SwiftUI or declaring a `View` | `ProgressView`/loading, empty copy/`ContentUnavailableView`/`isEmpty`, `alert`/error, `lineLimit`/`truncationMode` |
+| Jetpack Compose | `.kt`/`.kts` containing `@Composable` | `CircularProgressIndicator`/loading, empty copy/`isEmpty()`, error/retry, `maxLines`/`TextOverflow.Ellipsis` |
+| Flutter | `.dart` containing `Widget` | `CircularProgressIndicator`/loading, empty copy/`isEmpty`, error/retry, `maxLines`/`TextOverflow.ellipsis` |
+
+The `?vibe_state=` debug switch is a **Web-only** requirement; SwiftUI/Compose/Flutter files are not penalized for lacking it (`vibe_state_switch` is `null`). Everything else degrades to the boundary-input checklist.
+
+**`checkpoint.mjs`** is language-agnostic: it snapshots `git diff` and applies high-risk regexes without an extension allowlist, so it already works for any language.
+
 ## Install into a project
 
 1. Copy `.vibeall/` from this directory **as a whole** into your project root:
