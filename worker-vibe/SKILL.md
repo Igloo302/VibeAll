@@ -11,27 +11,44 @@ was paid for by a real failure.
 
 ## Pipeline
 
-1. **Socratic elicitation.** Never ask "what skill do you want".
-   Ask: where did it last break, what does acceptance look like,
-   what counts as good, what do you keep re-explaining. Pain comes
-   from incidents, not imagination.
+1. **Socratic elicitation, max 3 rounds.** Object first: the last
+   broken artifact, chat slice, or one-sentence complaint. Then
+   multiple-choice, never free recall: pick the failure type, pick
+   candidate acceptance checks, pick the permission tier. Questions
+   point at the most recent concrete incident, never "usually".
+   Unanswerable points become `unknown` and draft assumptions the
+   user corrects by editing, not by interrogation.
 2. **Habit inventory.** Existing tools, model division, token
    budget, confirmation preferences, channels. Design around the
    user's actual setup; never assume a greenfield.
-3. **Admission.** Question zero first: long-running, stable
-   workflow, human bandwidth is the bottleneck. Then the
-   six-question sieve; the deterministic-script anchor is a hard
-   veto. Pure-prompt skills are rejected.
+3. **Admission + naked baseline.** Question zero first:
+   long-running, stable workflow, human bandwidth is the
+   bottleneck. Then the six-question sieve; the deterministic
+   script anchor is a hard veto in engineering domains, downgraded
+   in creative domains to structural floor script + positive/
+   negative micro-samples + human either/or acceptance. Run one
+   real task with no skill: what the model already does right is
+   banned from the skill; if the naked run is ~80% usable, talk
+   the user out of building. Freeze 2-3 forked incidents as
+   held-out replay cases, invisible during drafting, plus one
+   routine regression case and 1-2 near-miss negatives.
 4. **Draft lean.** Core SKILL.md carries judgment only; detail
    moves to references with load triggers. Progressive disclosure
    is token economy: load one domain module, never the family.
-5. **Quantify quality.** Blind-run criteria before shipping:
-   unprompted trigger rate, real defects caught, bypass rate,
-   clarification rounds, callback size. Fixtures run for real;
-   a script never executed is a claim, not a gate.
-6. **Iterate from failures.** Every real incident becomes a rule,
-   a script check, or a rejected idea with a reason. Rules without
-   an incident behind them are candidates for deletion.
+5. **Quantify quality, four-layer funnel.** L0 static lint (zero
+   LLM): budget, vague-word scan, evidence fields, paths exist.
+   L1 trigger probe: 5 positives + 2 negatives from the user's own
+   words; under 50% goes back. L2 held-out incident replay with
+   the skill, acceptance scripts only. L3 A/B blind test at
+   release only, baseline cached, sham arm to exclude length
+   placebo. Early stop between layers. Blind runs execute in the
+   background; the user sees pass/fail, never homework.
+6. **Iterate by ratchet.** Scores only rise; regression rolls
+   back. Guard noise (one lucky run is not improvement), overfit
+   (mix in new incidents), and bloat (same score, shorter wins;
+   token up ~30% without hard-metric gain rolls back; adding a
+   rule first answers which old rule merges or dies). Prefer
+   deleting a rule and re-running over only adding.
 
 ## Red lines
 
@@ -39,8 +56,11 @@ was paid for by a real failure.
   justify a skill.
 - No blind-run criteria, not done. Architecture rounds are not
   validation.
-- Core line budget: judgment in core, detail in references. Bloat
-  is a defect with a number.
+- Core budget: description <=120 tokens, core 600 tokens to start
+  (split references beyond), <=7 judgment rules, each with an
+  `evidence:` pointer to a held-out incident. Vague words
+  (consider, flexible, as appropriate) fail lint. Bloat is a
+  defect with a number.
 - Token burn sinks into the worker; the router stays cheap.
 - Judge-then-confirm provisioning; never silent, never whole-package.
 
