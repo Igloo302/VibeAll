@@ -50,7 +50,8 @@ worker-design/ for design. Wait for my yes. 2) Clone or download the
 repo, copy that one folder into .agents/skills/, and copy its
 commands/ files into .agents/commands/. Install only the confirmed
 edition, nothing else. 3) Verify node --version is 20+ and its
-scripts pass node --check. 4) Confirm /plan and /review are available,
+scripts, if any, pass node --check. 4) Confirm the commands from
+that edition's commands/ folder are available,
 then stop. Do not change any of my existing files.
 ```
 
@@ -73,7 +74,8 @@ Paste this to whichever agent installed it:
 Remove VibeAll completely. Steps: 1) Show me exactly what you are
 about to delete (the vibeall-router skill folder, or the worker
 folder under .agents/skills/ plus its command files under
-.agents/commands/ and any .vibeall/ folder it created) and wait for
+.agents/commands/, any .vibeall/ folder it created, and the VibeAll
+controlled route block in AGENTS.md if present) and wait for
 my yes. 2) Delete only those. Do not touch my project files, my
 other skills, or anything VibeAll did not create; if a file was
 edited by me since install, ask before deleting it. 3) Confirm in
@@ -160,6 +162,8 @@ Intermediate users who can install a skill, read a rough diff, or at least eyeba
 
 - `router/` — dispatch layer for personal agents, domain-agnostic (v0.1).
 - `worker/` — execution layer skill: router, four references, two templates.
+- `worker-pm/` — PM worker edition: roadmap, spike, blind review.
+- `worker-design/` — design worker edition: gate, four states, hierarchy.
 - `blindrun/` — copyable `.vibeall/` distribution, route block, seven scripts, blindrun protocol.
 - `docs/` — long-form methodology notes (Chinese, legacy): `vibe-coding.md`, `model-routing.md`, `vibe-pm.md`.
 - `prompts/` — prompt suites for project setup and Vibe PM (Chinese, legacy).
