@@ -27,16 +27,19 @@ owns the pipeline: topic -> draft -> visuals -> publish gate -> review.
    at fixed checkpoints (e.g. 24h) into the published index; topic
    choices cite past data, not vibes.
 
-## Triage
+## Work units
 
-- **Topic**: candidate with hook, audience fear/desire it touches,
-  and why now. No hook, no draft.
-- **Draft**: platform-shaped from the first line, within caps.
-- **Visuals**: sample, approve, set, occlusion/crop check at
-  delivery size.
-- **Publish**: checklist green + user approval, then publish and
-  record into the index.
-- **Review**: checkpoint data, one-line lesson into the baseline.
+A post is a parent artifact (`content_id`), never one job. Units:
+
+- `topic-pitch` (Producer): hook, audience fear/desire, why now.
+  No hook, no draft. Rejected topics close `rejected`.
+- `draft-package` (Producer): platform-shaped draft + cover sample
+  (reuse design `/sample`), caps green, occlusion checked.
+- `publish` (Committer, Tier 3): checklist green + user approval,
+  publish via the account channel, record into the index.
+- `post-review` (Learner): T+N delayed read-only checkpoint;
+  scheduled at publish, never blocks closing the publish unit.
+  Lessons reflux into topic weights and the style baseline.
 
 ## Scripts
 

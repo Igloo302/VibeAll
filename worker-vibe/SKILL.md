@@ -9,6 +9,16 @@ Vibe a good vibe skill. The product is not text; it is a workflow
 that survives contact with real tasks. Every rule in a good skill
 was paid for by a real failure.
 
+## Work units
+
+A skill version is a parent artifact. Units: `elicit-admit`
+(Producer, conversation) -> `draft-skill` (Producer) ->
+`blindrun-eval` (Evaluator, isolated context, never shares the
+elicitation memory) -> `ratchet-patch` (Producer, small fixes) ->
+`promote-skill` (Committer, Tier 3: register with router, archive
+version, rollback path ready). Admission rejection closes
+`rejected` with reasons, or merges into an existing skill.
+
 ## Pipeline
 
 1. **Socratic elicitation, max 3 rounds.** Object first: the last
