@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-21-verify-false-green",
+  "date": "2026-12-21",
+  "domain": "worker-coding",
+  "scene": "Verify run on Swift project",
+  "root_cause": "Extension filter silently dropped all files, exit 0",
+  "rule": "All-filtered is failure, never green; skipped list reported",
+  "evidence": "Motion2Live trial run",
+  "status": "active",
+  "replay": "Run verify on unknown-extension project, expect exit 1"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-21-review-skipped",
+  "date": "2026-12-21",
+  "domain": "router",
+  "scene": "Build finished, branch pushed",
+  "root_cause": "Blind review step skipped under time pressure",
+  "rule": "Review gate is never skipped; P0 clears before merge gate",
+  "evidence": "Motion2Live review catch",
+  "status": "active",
+  "replay": "Complete a build, check review record exists before merge"
+}

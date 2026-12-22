@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-22-dispatch-verbosity",
+  "date": "2026-12-22",
+  "domain": "router",
+  "scene": "Dispatch message to plan session",
+  "root_cause": "Rules restated in message already in AGENTS.md and spec",
+  "rule": "Dispatch messages minimal: approval, worktree, model, review, callback",
+  "evidence": "MacConnect decode-latency dispatch",
+  "status": "active",
+  "replay": "Read dispatch message, check no rule restatement"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-21-plan-step-missing",
+  "date": "2026-12-21",
+  "domain": "router",
+  "scene": "Feature dispatch to coding agent",
+  "root_cause": "Build dispatched without a plan job first",
+  "rule": "Plan job with approval gate before any build",
+  "evidence": "HDR GainMap dispatch",
+  "status": "active",
+  "replay": "Dispatch a feature, check plan job precedes build"
+}
