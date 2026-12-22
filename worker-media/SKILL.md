@@ -1,6 +1,6 @@
 ---
 name: vibeall-worker-media
-description: VibeAll worker edition for self-media operations. Use when running a content account: topic selection, drafting for a platform, cover and image sets, scheduling, publishing, and data review. Account style baseline first, platform limits as hard gates, publish only with approval.
+description: Use when the user is running a content account - picking topics, drafting posts, preparing covers, publishing, or reviewing post data. Publish needs approval.
 ---
 
 # VibeAll Worker Media

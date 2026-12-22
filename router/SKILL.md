@@ -1,6 +1,6 @@
 ---
 name: vibeall-router
-description: Personal Agent (PA) dispatch layer for VibeAll. Use when a personal agent handles user requests that may involve coding, product management, design, writing, ops, media, research, vibe, UI tweaks, or feature work. Triages chat vs micro-tweak vs full feature, runs the star dispatch contract with cold-start workers, avoids double review when VibeAll Coding is installed, and degrades cleanly by host capability.
+description: Use when the user asks their assistant to get work done in a project - build a feature, fix a bug, write, research, operate - and the work should be planned, dispatched, verified, and reported in plain language instead of done inline.
 ---
 
 # VibeAll Router — Dispatch Layer

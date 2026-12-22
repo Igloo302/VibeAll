@@ -1,6 +1,6 @@
 ---
 name: vibeall-worker-research
-description: VibeAll worker edition for research. Use when investigating a topic, comparing options, verifying claims, or producing a sourced analysis. Question first, primary sources, numbers verified against origin, counter-evidence required, conclusions separated from evidence.
+description: Use when the user asks to research, compare, or verify claims, products, or competitors and the answer needs primary sources and checked numbers.
 ---
 
 # VibeAll Worker Research

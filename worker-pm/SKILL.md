@@ -1,6 +1,6 @@
 ---
 name: vibeall-worker-pm
-description: VibeAll worker edition for product management. Use when a PM plans roadmap, incubates a feature, writes or reviews a PRD, runs a spike, syncs review comments, does QA walkthrough, retro, or external radar. Dynamic roadmap with caps, spike-first validation, independent blind review, decision checklists instead of long docs.
+description: Use when the user is shaping a product feature or plan - framing the problem, checking competitors, reviewing a design, decomposing work, or tracking roadmap and acceptance.
 ---
 
 # VibeAll Worker PM

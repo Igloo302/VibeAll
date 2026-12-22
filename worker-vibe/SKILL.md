@@ -1,6 +1,6 @@
 ---
 name: vibeall-worker-vibe
-description: VibeAll meta edition for building vibe skills themselves. Use when creating or improving a skill/workflow for a long-running domain. Socratic elicitation of real pain, habit inventory, admission sieve, token economy, and quantified blind-run quality gates.
+description: Use when the user wants to create or improve a skill or workflow for a recurring task. Elicit pain, check admission, draft lean, blind-run before calling it done.
 ---
 
 # VibeAll Worker Vibe (meta)

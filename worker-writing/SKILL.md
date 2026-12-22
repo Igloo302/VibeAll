@@ -1,6 +1,6 @@
 ---
 name: vibeall-worker-writing
-description: VibeAll worker edition for writing in a vault. Use when drafting notes, fiction, or long-form pieces with canon/style constraints. Anchor in existing notes, G1 approval before drafting new canon, lint before landing, outward publishing belongs to media.
+description: Use when the user asks to draft or revise notes, fiction, or long-form pieces in a vault with canon or style constraints. Anchor in existing notes, approve new canon before drafting.
 ---
 
 # VibeAll Worker Writing

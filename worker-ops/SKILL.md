@@ -1,6 +1,6 @@
 ---
 name: vibeall-worker-ops
-description: VibeAll worker edition for ops. Use when operating servers, home networks, NAS, cloud nodes, domains, backups, or self-hosted services. Read current state first, check capacity and online state, back up before change, confirm before irreversible actions, verify after, write docs back.
+description: Use when the user asks about their home network, servers, containers, backups, or why a service is down. Read state first, back up before change, verify after.
 ---
 
 # VibeAll Worker Ops

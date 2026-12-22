@@ -1,6 +1,6 @@
 ---
 name: vibeall-worker-design
-description: VibeAll worker edition for design. Use when designing UI screens, flows, design systems, prototypes, or reviewing visual quality. Design Gate levels, four-state freeze, typographic hierarchy over equal-weight lists, sample-first direction checks, occlusion and crop verification before delivery.
+description: Use when the user asks for visual design, layout, covers, cards, or UI states, or asks whether a design looks right. Sample first, four states, delivery checks.
 ---
 
 # VibeAll Worker Design
