@@ -1,130 +1,123 @@
+In the daily routine of writing code with AI agents, most people have probably hit the same pitfall: at the start of a new conversation, the AI is clear-headed and its code is elegant; but by the 20th round, after crossing three modules, it starts forgetting early conventions, breaking B when changing A, and even going in circles on the same error.
 
+The root cause is actually simple: **we are using a session-centered tool as if it were a "long-term all-purpose employee."**
 
-在用 AI Agent 写代码的日常里，大家大概率都踩过同一个坑：刚开一个新对话时，AI 逻辑清晰、代码优雅；但聊到第 20 轮、跨了三个模块之后，它开始遗忘早期的规范、改 A 坏 B、甚至在同一个报错里反复兜圈子。
+On top of that, most mainstream Vibe Coding conventions in the community today take a purely engineering perspective -- they only care about "whether the code is stable," not "what the UI/interaction looks like," and they rely heavily on humans copying and pasting between multiple windows. For this reason, we refined and landed a complete app development engineering approach: **with "Filesystem as State" at its core, using three layers of `AGENTS.md` to hold the bottom line, front-loading a "Design Gate" to bridge the gap from Figma to code, and combining the `Superpowers` plugin, Git Worktree, and "manual/automatic dual-track dispatch" to lock a non-deterministic large model inside a deterministic development pipeline.**
 
-根因其实很简单：**我们把以 Session（会话）为中心的工具，当成了“长期全能员工”来用。**
+Below is a full breakdown of the design thinking and implementation details of this approach.
 
-此外，目前社区主流的 Vibe Coding 规范大多是纯工程师视角——只管“代码写得稳不稳”，不管“UI/交互长什么样”，且高度依赖人工在多个窗口之间复制粘贴。为此，我们打磨并落地了一套完整的 App 研发工程方案：**以“文件即状态（Filesystem as State）”为核心，用三层 `AGENTS.md` 管住底线，前置“设计门禁（Design Gate）”打通 Figma 到代码的断层，再配合 `Superpowers` 插件、Git Worktree 与“手动/自动双轨调度”，把非确定性的大模型关进确定性的研发流水线里。**
+## 1. Core mindset: treat the Session as "memory" and the filesystem as the "hard drive"
 
-下面完整拆解这套方案的设计思路与落地细节。
+Most workflow collapses are essentially caused by context rot and rule multiplication. Our first architectural iron rule is to redefine the boundary of a Session:
 
-## 一、 核心心法：把 Session 当“内存”，把文件系统当“硬盘”
+- **A Session is disposable RAM**: the real hard boundary is drawn between "upstream definition (figuring out what to do)" and "downstream execution (writing code + blind review)." Once the upstream conversation has thoroughly worked through requirements and design and written the Spec to disk, downstream coding must cold-start with a clean context; as for purely mechanical wrap-up work like merging branches and cleaning up directories, just do it in the current session -- there is no need to dogmatically open a new window.
 
-绝大多数工作流崩溃，本质上是上下文腐烂（Context Rot）**和**规则污染（Rule Multiplication）导致的。我们的第一条架构铁律是重新定义 Session 的边界：
+- **Repository files are the persistent Disk**: all cross-session memory, visual conventions, progress, and contracts are deposited into Markdown files in the Git repository. Handoffs between sessions **recognize only files, not chat history**.
 
-- **Session 是用完即焚的 RAM**：真正的硬边界划在“上游定义（想清楚做什么）”**与**“下游执行（写代码 + 盲审）”之间。上游聊透需求与设计并落盘 Spec 后，下游编码必须用干净的上下文冷启动；至于合并分支、清理目录这类纯机械收尾，直接在当前会话顺手完成即可，不必机械教条地重开窗口。
-    
-- **仓库文件是持久化的 Disk**：所有跨会话的记忆、视觉规范、进度和契约，全部沉淀到 Git 仓库的 Markdown 文件里。会话之间交接，**只认文件，不认聊天记录**。
-    
-- **尊重“人类监工”带宽**：Agent 可以无限复制并发，但人类的审查和决策带宽是有限的。日常并行开发的活跃 Worktree 严格控制在 **2–3 个以内**，稳步推进远比同时开 8 个窗口手忙脚乱更高效。
-    
+- **Respect the "human supervisor" bandwidth**: agents can be copied and run in parallel without limit, but human review and decision bandwidth is finite. In day-to-day parallel development, keep the number of active Worktrees strictly **within 2-3**; steady progress is far more efficient than opening 8 windows at once and scrambling.
 
-## 二、 整体架构：三层 `AGENTS.md` + `Design System` + `Superpowers`
+## 2. Overall architecture: three layers of `AGENTS.md` + `Design System` + `Superpowers`
 
-我们没有把所有规则全塞进一个几百行的提示词里，也没有从零手搓所有角色 Prompt，而是做了**职责解耦**：
+We did not stuff all the rules into a single prompt of several hundred lines, nor did we hand-craft every role Prompt from scratch. Instead, we **decoupled responsibilities**:
 
 ```text
 your-repo/
-├── AGENTS.md                     # 【Root 层】<100行：宪法、设计门禁、双轨调度、防呆引导
-├── frontend/AGENTS.md            # 【Scope 层】前端专属技术栈、目录边界与验证命令
-├── daemon/AGENTS.md              # 【Scope 层】后台服务专属约定与只读数据约束
-├── Makefile                      # Worktree 一键创建与清理脚手架
-├── .agents/commands/             # 仓内快捷入口：/plan、/handoff
+├── AGENTS.md                     # [Root layer] <100 lines: constitution, design gate, dual-track dispatch, foolproof guidance
+├── frontend/AGENTS.md            # [Scope layer] frontend-specific tech stack, directory boundaries, and verification commands
+├── daemon/AGENTS.md              # [Scope layer] backend-service-specific conventions and read-only data constraints
+├── Makefile                      # Worktree one-command creation and cleanup scaffolding
+├── .agents/commands/             # In-repo shortcut entry points: /plan, /handoff
 └── docs/
-    ├── architecture.md           # 全局架构快照（<150行，唯一真相）
-    ├── design-system.md          # 极简视觉与组件规范（<100行，防画风漂移）
-    ├── decisions.md              # 关键架构决策日志 (ADR)
-    └── specs/                    # 进行中的任务 Spec（完成后移入 archive/）
+    ├── architecture.md           # Global architecture snapshot (<150 lines, single source of truth)
+    ├── design-system.md          # Minimal visual and component conventions (<100 lines, prevents style drift)
+    ├── decisions.md              # Key architecture decision log (ADR)
+    └── specs/                    # In-progress task Specs (moved to archive/ when done)
 ```
 
-1. **根目录 `AGENTS.md`（常驻宪法层）**：只放“所有角色、所有目录都必须无条件遵守”的规则。明确**显式四级优先级**（人类当前指令 > 安全与数据红线 > 子目录 `AGENTS.md` > 根目录 `AGENTS.md`），彻底消除规则打架；同时规定安全红线（如外部本地数据强制 `mode=ro` 只读、严禁 `main` 直接开发、敏感路径脱敏）并统一覆盖 Skill 的默认文档路径。
-    
-2. **嵌套子目录 `AGENTS.md`（模块就近层）**：按模块下沉，写入真实可执行的 `typecheck / lint / test` 命令。Agent 切到哪个目录就只加载对应模块的规范，既避免上下文污染，也避免重复跑全量测试浪费 Token。
-    
-3. `**Superpowers**` **插件（通用 SOP 动作层）**：把头脑风暴、写计划、Worktree 隔离、Subagent 编码与审查、收尾合并等通用动作全部外包给社区成熟的 Skill 组合，按需触发，零造轮子成本。
-    
+1. **Root `AGENTS.md` (always-on constitution layer)**: only rules that "all roles, in all directories, must follow unconditionally." It defines an **explicit four-level priority** (the human's current instruction > safety and data red lines > subdirectory `AGENTS.md` > root `AGENTS.md`), completely eliminating rule conflicts; it also sets safety red lines (such as forcing external local data to `mode=ro` read-only, strictly forbidding development directly on `main`, and desensitizing sensitive paths) and uniformly overrides the default document paths of Skills.
 
-## 三、 补齐 Vibe Coding 短板：前置“设计门禁 (Design Gate)”
+2. **Nested subdirectory `AGENTS.md` (module-local layer)**: pushed down by module, with real, executable `typecheck / lint / test` commands written in. Whichever directory the agent switches to, it loads only that module's conventions, avoiding both context pollution and wasting tokens re-running the full test suite.
 
-对于面向用户的 App，写完代码再调 UI 和交互是返工成本最高的。我们把设计作为一等公民嵌进了流水线前端，但同样拒绝“过度设计”：
+3. **`Superpowers` plugin (generic SOP action layer)**: generic actions such as brainstorming, writing plans, Worktree isolation, Subagent coding and review, and wrap-up merging are all outsourced to a mature community Skill combination, triggered on demand, at zero wheel-reinvention cost.
 
-### 1. 设计分级路由（L0 / L1 / L2）
+## 3. Filling the Vibe Coding gap: front-load the "Design Gate"
 
-- **L0（免设计）**：纯逻辑改动或完全复用现有组件的小调整，直接进开发。
-    
-- **L1（代码即原型）**：动效、微交互、手势过渡。这类东西在 Figma 画静态图既慢又失真，直接在 Spec 里写清交互逻辑，开发阶段靠 Preview / 热更新边点边调。
-    
-- **L2（Figma 视觉门禁）**：全新页面、复杂信息架构、多形态适配，必须先出 Figma 视觉稿经人类拍板。
-    
+For user-facing apps, writing the code first and tuning the UI and interaction afterwards is the most expensive kind of rework. We embedded design as a first-class citizen at the front of the pipeline, while likewise refusing to "over-design":
 
-### 2. Plan 与 Design 同会话流转，冻结后一刀切
+### 1. Design tier routing (L0 / L1 / L2)
 
-聊方案时本来就会大量讨论入口、体验和交互感觉，强行拆成两个会话反而要重复解释上下文。最顺滑的节奏是在**同一个规划会话**里：先聊透体验 → 趁热直接通过 Figma MCP 出图微调 → 拍板后，将 **最终 Figma Frame 链接/Node ID** 以及静态图容易遗漏的 **四态（Loading / Empty / Error / 边界数据）** 冻结写进 `docs/specs/<task>.md`（仅在涉及 5 个以上复杂页面且大改架构时才拆独立设计会话）。
+- **L0 (no design needed)**: pure logic changes or small adjustments that fully reuse existing components; go straight to development.
 
-### 3. 用 `docs/design-system.md` 取代“万年设计会话”
+- **L1 (code as prototype)**: animation, micro-interactions, gesture transitions. Drawing static images of these in Figma is both slow and unfaithful; instead, write the interaction logic clearly in the Spec, and during development tune by tapping through Preview / hot reload.
 
-Figma 的节点树 JSON 极度吃上下文，且自动压缩是有损的，容易把圆角、字号等精确规范压糊。因此我们不维持跨需求的长期设计会话，而是把视觉 Token、现有可复用组件清单、四态默认约定沉淀到极简的 `docs/design-system.md` 里；每次新需求开新会话，用 `design-system.md` + 1–2 个定稿 Figma 标杆页冷启动，既保真又不漂移。
+- **L2 (Figma visual gate)**: brand-new pages, complex information architecture, multi-form-factor adaptation; a Figma visual mockup must come first and be signed off by a human.
 
-## 四、 保证高稳定性的 4 个硬核工程机制
+### 2. Plan and Design flow in the same session, with a clean cut once frozen
 
-1. **Fast-Track 直通车（防杀鸡用牛刀）**：凡是**触及 < 3 个文件 + 不涉及数据模型/公共接口变更**，直接跳过规划与 Worktree，原地改完跑通测试即可。阈值对齐 SDD 的盈亏平衡点：低于这个规模，写 Spec 的仪式成本通常超过它省下的返工。
-    
-2. **活文档 Delta 提案与归档隔离（防历史幽灵）**：规划前必读 `architecture.md`、`design-system.md` 和 `decisions.md`。写代码时才发现架构假设有错是常态，所以**开发分支可以随分支以增量提案（Delta）形式同步修改架构和设计系统文档**——只写这次变更的增量并注明理由，不无声重写；**合并时对文档 Delta 强审**，与代码一起拍板。任务合并后，Spec 必须移入 `docs/specs/archive/`，并用工具级 ignore 规则默认屏蔽 `archive/`（见下文确定性门禁），不只靠宪法层文字约束。
-    
-3. **Reviewer Subagent 防包庇与高危异构盲审**：派发只读 Reviewer Subagent 时，**默认仅传入 Spec 与 `git diff`**（严禁传入主会话对话历史，防被 Builder 的叙事洗脑）；但允许 Reviewer **只读检索被改动函数的调用方与核心类型定义**，否则跨模块隐式耦合与破坏性回归根本审不出来，只剩虚假安全感。Builder 汇报时**必须原样贴出 P0/P1 缺陷清单**，P0 未清零严禁完工。涉及底层架构、数据库 Schema 或安全红线的高危改动，触发切到不同厂商模型开独立会话做交叉盲审。
-    
-4. **分级熔断与契约交接**：发现 Spec 局部细节偏差，暂停确认并**先改 Spec 再改代码**；若架构走不通或同一报错连试 3 次无解，立刻触发**硬熔断**——停止编码，将进度、已排除的错误路径和阻塞点写入 Spec 的 `## Handoff Notes` 后换新会话接力。
-    
+When discussing a plan, you inevitably talk a lot about entry points, experience, and interaction feel; forcibly splitting this into two sessions means re-explaining the context. The smoothest rhythm is in **the same planning session**: first talk the experience through -> while it is fresh, produce and tweak visuals directly via Figma MCP -> after sign-off, freeze the **final Figma Frame link / Node ID** and the **four states (Loading / Empty / Error / edge-case data)** that static images easily miss into `docs/specs/<task>.md` (only split into a separate design session when 5 or more complex pages are involved and the architecture changes substantially).
 
-### 模型路由按领域密度，不按阶段一刀切
+### 3. Use `docs/design-system.md` instead of an "eternal design session"
 
-「强模型规划 + 便宜模型写码」只在约定显式、框架成熟的领域成立。路由维度改为**任务不确定性与领域密度**：核心状态机、XR 空间交互、并发、原生桥接这类充满 SDK 暗坑与隐式状态的改动，**编写阶段同样上强模型**，Spec 穷举不了的底层约束不能指望便宜模型临场补；便宜模型只吃样板代码、测试补全、简单 UI 组装和机械重构。算总账时把熔断、重开会话与人工救火一起算进去——便宜模型在高密度领域反复踩雷，总价往往更贵。
+Figma's node-tree JSON eats context voraciously, and automatic compaction is lossy, easily blurring precise conventions like corner radii and font sizes. So we do not maintain a long-lived design session across requirements; instead, visual tokens, the inventory of existing reusable components, and default conventions for the four states are deposited into a minimal `docs/design-system.md`. Each new requirement opens a new session, cold-started from `design-system.md` + 1-2 finalized Figma benchmark pages -- faithful, with no drift.
 
-### 规划与收尾两步：clarify 与 converge
+## 4. Four hard engineering mechanisms for high stability
 
-- **clarify（冻结前追问）**：Spec 冻结前，规划会话必须主动追问模糊点——未定义的行为、边界条件、验收口径——并把答案写回 Spec，而不是把歧义留给 Builder 猜。需求说不清是返工的第一来源，这一步把需求访谈产品化。
-- **converge（完工后查漏）**：实现完成后，拿 Spec 对代码逐项核对：验收标准、四态、任务清单有没有漏项；缺口追加为新任务继续修，而不是靠肉眼冒烟碰运气。肉眼只能验证界面与正常路径，converge 补的是规格完整性。
+1. **Fast-Track (against overkill)**: anything that **touches < 3 files + involves no data-model/public-interface change** skips planning and Worktree entirely; just change it in place and get the tests passing. The threshold aligns with the break-even point of SDD: below this scale, the ritual cost of writing a Spec usually exceeds the rework it saves.
 
-### 确定性门禁层：软规则下沉到 Hook / CI
+2. **Living-document Delta proposals and archive isolation (against ghosts of history)**: before planning, you must read `architecture.md`, `design-system.md`, and `decisions.md`. Discovering mid-coding that an architectural assumption was wrong is normal, so **a development branch may modify the architecture and design-system documents along with the branch in the form of incremental proposals (Deltas)** -- writing only the increment for this change with the reason noted, never silently rewriting; **at merge time, document Deltas get a strict review** and are signed off together with the code. After a task is merged, its Spec must be moved into `docs/specs/archive/`, and tool-level ignore rules must shield `archive/` by default (see the deterministic gate below), rather than relying only on textual constraints at the constitution layer.
 
-上面所有机制若只写在 Markdown 里，本质都是 Prompt 软约束——上下文拉长后遵循率必然衰减。v2.2 的原则是：**能脚本化的规则一律下沉到工具层，文字只管机器查不出的部分。**
+3. **Reviewer Subagent with no covering for each other, and heterogeneous blind review for high-risk changes**: when dispatching a read-only Reviewer Subagent, **by default pass only the Spec and the `git diff`** (strictly never pass the main session's conversation history, to avoid being brainwashed by the Builder's narrative); but allow the Reviewer to **read-only search the callers of changed functions and core type definitions**, otherwise cross-module implicit coupling and breaking regressions simply cannot be reviewed, leaving only a false sense of security. When reporting, the Builder **must paste the P0/P1 defect list verbatim**, and completion is strictly forbidden until P0s are cleared to zero. High-risk changes involving underlying architecture, database Schema, or safety red lines trigger switching to a different vendor's model in an independent session for cross blind review.
 
-- **pre-commit / CI 拦截**：受保护文档（`architecture.md`、`design-system.md`）的修改若没有对应的 Delta 提案说明，直接拦截；`main` 分支直改、密钥明文入库同理。
-- **工具级 ignore**：用工具的 ignore 配置（如 `.cursorignore` / `.claudeignore` 等）默认屏蔽 `docs/specs/archive/`，而不是靠宪法层写一句「严禁读取」。
-- **P0 清零绑定机器检查**：完工门禁 = `typecheck + lint + test` 全绿 **且** Reviewer P0 清零。机器先扫掉编译错、类型错、测试红，Reviewer 只审机器查不出的语义与边界问题，不浪费盲审额度看低级错误。
+4. **Tiered circuit breaker and contract handoff**: if a local detail of the Spec turns out to be off, pause to confirm and **change the Spec before changing the code**; if the architecture does not work out, or the same error resists 3 attempts, immediately trigger a **hard circuit breaker** -- stop coding, write the progress, the error paths already ruled out, and the blockers into the Spec's `## Handoff Notes`, then hand off to a new session.
 
-## 五、 从“防呆”到“双轨制”：手动挡掌控感 + 自动挡零搬运
+### Model routing by domain density, not a one-size-fits-all cut by stage
 
-任何需要开发者背诵流程的规范最终都会沦为摆设。我们在操作层做了三层体验升级：
+"Strong model plans + cheap model codes" only holds in domains where conventions are explicit and frameworks are mature. The routing dimension changes to **task uncertainty and domain density**: for changes like core state machines, XR spatial interaction, concurrency, and native bridging -- full of SDK pitfalls and implicit state -- **use a strong model at the writing stage too**; underlying constraints that a Spec cannot enumerate cannot be left for a cheap model to improvise. Cheap models only take boilerplate code, test completion, simple UI assembly, and mechanical refactoring. When tallying the total cost, include circuit breakers, session restarts, and human firefighting -- a cheap model repeatedly stepping on mines in a high-density domain often costs more in total.
 
-1. **入口与脚手架防呆**：用 `.agents/commands/` 下的 `/plan` 和 `/handoff` 解决“怎么开第一枪”和“卡死怎么交接”；用 `Makefile` 把 Worktree 创建、`.env` 软链接和清理封装成 `make wt` 与 `make clean-wt`。
-    
-2. **Next-Step Auto-Guide（AI 主动推着人走）**：强制要求 Agent 每次完成阶段交付时，在末尾附带 `### 下一步操作` 区块——编码完提醒在 Worktree 做**肉眼冒烟测试**（卡在合并前防 UI 走样），合并完吐出清理命令并提醒**立刻去其他并行 Worktree 执行 `git rebase main`**。
-    
-3. **双轨制执行（手动挡 / “自动开干”并存）**：人肉开新会话、复制粘贴提示词本质上是替系统做消息路由。我们在 `Plan` 落盘后提供了一个优雅的分叉口：
-    
-    - **选项 A（手动挡）**：适合核心架构、复杂探索性任务。关闭规划会话，手动 `make wt` 并开新 Builder 会话，保留最高掌控感。
-        
-    - **选项 B（自动挡）**：适合边界清晰的中小型任务。直接在当前规划会话回复四个字 **“自动开干”**——主会话立即转为**纯调度器（严禁自己写业务代码）**，全自动完成 `make wt` → 派发独立 Builder Subagent 编码测试 → 派发只读 Reviewer Subagent 盲审 → 若有 P0 自动派发修复并复审（**硬上限最多循环 2 轮**，防后台烧 Token）。全程零搬运，只在全绿灯通过需要你肉眼冒烟测试、或触发熔断需要你拍板时才叫你。**注意（v2.2 降级标注）**：自动挡本质是靠 Prompt 纪律让对话会话扮演状态机，多轮循环中容易衰减、漂移或陷入无意义的 P0 扯皮，定位为**可选重型件**，不是默认路径；需要自动跑批时优先用脚本或原生编排工具做确定性调度，别让对话模型自己管流程状态。
-        
+### Two steps, planning and wrap-up: clarify and converge
 
-整套方案跑顺之后，开发者的日常节奏非常轻盈：敲下 `/plan` 聊透体验、必要时在 Figma 拍板视觉稿，然后按任务复杂度决定自己挂手动挡还是回一句“自动开干”。剩下的隔离、编码、自检、盲审和收尾提示，全部由流水线自动流转——人终于可以退回到最该待的位置：**把控方向、验收体验、做关键拍板**。
+- **clarify (ask before freezing)**: before the Spec is frozen, the planning session must proactively ask about fuzzy points -- undefined behavior, boundary conditions, acceptance criteria -- and write the answers back into the Spec, rather than leaving ambiguity for the Builder to guess. Unclear requirements are the number-one source of rework; this step productizes the requirements interview.
+- **converge (check for gaps after completion)**: after implementation is done, check the code item by item against the Spec: acceptance criteria, the four states, the task list -- anything missed? Gaps are appended as new tasks and fixed, rather than relying on visual smoke testing and luck. Eyes can only verify the interface and the happy path; converge covers spec completeness.
 
-## 六、 适用边界：什么项目不该用这套流程
+### Deterministic gate layer: sink soft rules into Hooks / CI
 
-这套流程省下的是返工，不是账单；任务本身返工率低时，仪式就是纯负收益。以下四类场景不要上全套：
+If all the mechanisms above live only in Markdown, they are essentially soft Prompt constraints -- as context grows, adherence inevitably decays. The v2.2 principle is: **any rule that can be scripted is sunk into the tool layer; text only governs what machines cannot check.**
 
-1. **0→1 方向未验证的原型 / 一次性脚本**：核心假设还没跑通，冻结 Spec 和 Figma 是给错误方向浇水泥。先用 `[Spike]` 或纯 vibe 验证。
-2. **微型工具**：总代码量 < 3000 行或生命周期 < 1 个月，整个代码库装得进单次大上下文，三层文档 + Worktree + 归档隔离是杀鸡用牛刀。
-3. **强感官反馈与高频微调**：XR 空间交互手感、Shader、动画曲线、视觉探索，依赖秒级「改-看-调」闭环，冷启动与评审循环会毁掉创作心流。
-4. **触及 < 3 个文件的日常修复与微调**：走 Fast-Track，不要启动重仪式。
+- **pre-commit / CI interception**: modifications to protected documents (`architecture.md`, `design-system.md`) without a corresponding Delta proposal explanation are blocked outright; the same goes for direct changes on the `main` branch and plaintext secrets committed to the repo.
+- **Tool-level ignore**: use the tool's ignore configuration (such as `.cursorignore` / `.claudeignore`) to shield `docs/specs/archive/` by default, rather than relying on a line in the constitution layer saying "strictly forbidden to read."
+- **P0 clearance bound to machine checks**: the completion gate = `typecheck + lint + test` all green **and** Reviewer P0s cleared to zero. Machines first sweep away compile errors, type errors, and red tests; the Reviewer only reviews semantic and boundary issues that machines cannot check, without wasting blind-review budget on low-level errors.
 
-## 七、 复盘表：用数据决定下一版砍什么
+## 5. From "foolproof" to "dual-track": manual-mode control + automatic-mode zero hauling
 
-接下来 15–20 个任务只记四列，用真实数据而不是体感决定 v2.3 的裁剪：
+Any convention that requires developers to memorize a process eventually becomes decoration. We made three layers of experience upgrades at the operation level:
 
-| 任务 | 规模（文件数/类型） | 是否走全套 Spec | 熔断次数 | 盲审抓到的真 P0 数 |
+1. **Entry points and scaffolding foolproofing**: use `/plan` and `/handoff` under `.agents/commands/` to solve "how to fire the first shot" and "how to hand off when stuck"; use a `Makefile` to wrap Worktree creation, `.env` symlinks, and cleanup into `make wt` and `make clean-wt`.
+
+2. **Next-Step Auto-Guide (the AI proactively pushes the human along)**: require the Agent, every time it completes a stage delivery, to append a `### Next steps` section at the end -- after coding, remind the human to do a **visual smoke test** in the Worktree (blocking before merge to prevent UI distortion); after merging, spit out the cleanup command and remind them to **immediately run `git rebase main` in the other parallel Worktrees**.
+
+3. **Dual-track execution (manual mode / "auto-go" side by side)**: manually opening new sessions and copy-pasting prompts is essentially doing message routing for the system. After the `Plan` lands on disk, we provide an elegant fork:
+
+    - **Option A (manual mode)**: suited to core architecture and complex exploratory tasks. Close the planning session, manually run `make wt` and open a new Builder session, keeping maximum control.
+
+    - **Option B (automatic mode)**: suited to medium/small tasks with clear boundaries. Simply reply **"auto-go"** in the current planning session -- the main session immediately becomes a **pure dispatcher (strictly forbidden from writing business code itself)** and fully automatically completes `make wt` -> dispatching an independent Builder Subagent to code and test -> dispatching a read-only Reviewer Subagent for blind review -> if there are P0s, automatically dispatching fixes and re-review (**hard cap of at most 2 rounds**, to prevent burning tokens in the background). Zero hauling throughout; it only calls you when everything is green and needs your visual smoke test, or when a circuit breaker triggers and needs your decision. **Note (v2.2 downgrade label)**: automatic mode essentially relies on Prompt discipline to make a conversational session play the role of a state machine; over multiple rounds it easily decays, drifts, or falls into meaningless P0 haggling. It is positioned as an **optional heavy component**, not the default path; when you need automated batch runs, prefer scripts or native orchestration tools for deterministic dispatch, and do not let a conversational model manage process state itself.
+
+Once the whole approach runs smoothly, the developer's daily rhythm is very light: type `/plan` to talk the experience through, sign off on Figma visuals when needed, then decide by task complexity whether to use manual mode yourself or reply "auto-go." The rest -- isolation, coding, self-checks, blind review, and wrap-up prompts -- all flows automatically through the pipeline. Humans can finally return to where they most belong: **steering direction, accepting the experience, and making key decisions**.
+
+## 6. Applicability boundaries: which projects should not use this process
+
+What this process saves is rework, not the bill; when a task's inherent rework rate is low, the ritual is pure negative return. Do not apply the full set in these four scenarios:
+
+1. **0-to-1 prototypes with unvalidated direction / one-off scripts**: the core hypothesis has not run through yet; freezing a Spec and Figma is pouring concrete over the wrong direction. Validate first with a `[Spike]` or pure vibe.
+2. **Tiny tools**: total code < 3000 lines or lifecycle < 1 month; the whole codebase fits in a single large context, and three layers of documents + Worktree + archive isolation is overkill.
+3. **Strong sensory feedback and high-frequency fine-tuning**: XR spatial interaction feel, Shaders, animation curves, visual exploration -- these depend on a seconds-level "change-look-tune" loop; cold starts and review cycles will destroy creative flow.
+4. **Day-to-day fixes and tweaks touching < 3 files**: take the Fast-Track; do not start the heavy ritual.
+
+## 7. Retrospective table: use data to decide what to cut in the next version
+
+For the next 15-20 tasks, record only four columns, and use real data rather than feel to decide the v2.3 cuts:
+
+| Task | Scale (file count/type) | Full Spec used? | Circuit breakers | Real P0s caught by blind review |
 | :--- | :--- | :--- | :--- | :--- |
-| （示例） |  |  |  |  |
+| (example) |  |  |  |  |
 
-判读方式：Fast-Track 占比过低说明阈值仍太严；熔断频繁说明路由或 Spec 质量有问题；盲审长期抓不到真 P0，说明审查层可以降级或砍掉。
+How to read it: too low a Fast-Track share means the threshold is still too strict; frequent circuit breakers mean routing or Spec quality has a problem; if blind review goes a long time without catching real P0s, the review layer can be downgraded or cut.

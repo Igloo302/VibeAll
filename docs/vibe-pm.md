@@ -1,78 +1,77 @@
+In the Vibe Coding era, AI has amplified coding speed 10x, but many teams have instead fallen into a different kind of internal friction: **quickly building the wrong feature, polishing peripheral experience only to discover the core hypothesis does not hold, PRDs getting longer and longer while nobody reads them, and the AI forgetting last week's agreed boundaries every time a new session opens.**
 
-在 Vibe Coding 时代，写代码的速度被 AI 放大了 10 倍，但很多团队反而陷入了另一种内耗：**很快做出错误的功能、外围体验打磨完了才发现核心假设不成立、PRD 越写越长却没人看、AI 每次开新会话都忘了上周拍板的边界。**
+The cause is the same as on the engineering side: **doing product management through the chat box alone, without turning schedule goals, validation order, and quality checks into fixed files and processes.**
 
-原因和研发侧一样：**只靠聊天框做产品管理，没有把排期目标、验证顺序和质量检查落成固定文件与流程。**
+Based on practice in real software-and-hardware product projects, we distilled this **Vibe PM v1** workflow, which connects to downstream Vibe Coding: upstream, a "dynamic Roadmap + Spike first + independent review" pins down direction and boundaries; downstream, it is handed directly to Vibe Coding for engineering delivery, and humans keep their energy for key decisions and acceptance.
 
-基于真实软硬件产品项目的实践，我们整理出这套 **Vibe PM v1** 工作流，和下游 Vibe Coding 衔接：上游用“动态 Roadmap + Spike 先行 + 独立评审”把方向和边界定清楚，下游直接交给 Vibe Coding 研发落地，人把精力留在关键拍板和验收上。
+## 1. Core approach: goals locally, collaboration in the cloud, results as a checklist
 
-## 一、 核心做法：目标在本地、协作在云端、结果给清单
+1. **Local and cloud each mind their own business; never edit both sides at once**:
+   - **Internally (AI + yourself) use local `.md`; externally (team collaboration) the cloud is always authoritative**: local `context/` holds only product background, schedule goals for the next 1-2 months, active ADRs, and tool configuration. Keep it strictly short, and regularly archive historical logs and closed items into `archive/` to prevent it from bloating over time.
+   - **The cloud collaboration platform manages body text, status, defects, and follow-up items** (such as Feishu Docs, Bitable, Meegle engineering views, and **Feishu Tasks**). Keep three kinds of to-dos separate: engineering/requirements/Bugs go to the board, product decisions awaiting a decision go to `decisions.md`, and personal and cross-department follow-ups all go to Feishu Tasks -- local `context/` does not maintain a second board or a miscellaneous to-do list.
+   - **3-step publishing for finalized documents**: AI first drafts live in local `drafts/` for fast editing; once decided and finalized, push to the cloud (titles use a Chinese format -- for a PRD, `<feature/module name> PRD`, **with no English short name, date, or `v0.x` minor version number**; research, as a time snapshot, uses `[Competitor research / Technical research / User research / Industry research] <core subject/topic> (YYYY.MM)` to mark the dimension and month). Immediately after pushing, move the local draft into `archive/`, leave only the cloud link in `roadmap-now.md`, and afterwards edit only the cloud version.
+2. **Run a Spike to validate first, then write the full PRD**:
+   - The traditional approach is "think it through -> write a PRD of several thousand words -> schedule development"; in Vibe Coding, producing a testable prototype costs less than writing a long document.
+   - When high-risk technical feasibility, hardware/performance red lines, or core user value are not yet proven, first open a **Spike** (spelling out the hypothesis to validate, the minimal validation method, pass/stop-loss criteria, and the budget in person-days) and go straight into engineering for real testing; write the full PRD only after validation passes, and if falsified, stop the loss immediately and record it in an ADR.
+3. **Replace long-form output with a concise decision checklist**:
+   - After a process runs, do not paste several thousand words of full text into the conversation; give only a concise checklist: output paths + independent review results + at most 2-3 option A/B questions with recommendations, so a human can decide within 3 minutes.
 
-1. **本地和云端各管各的，不两边同时改**：
-   - **对内（AI + 自己）用本地 `.md`，对外（团队协作）一律以云端为准**：本地 `context/` 只放产品背景、未来 1–2 个月的排期目标、生效 ADR 和工具配置，严格控长，定期把历史流水和已结案项归档进 `archive/`，防止越攒越臃肿。
-   - **云端协作平台管正文、状态、缺陷和跟进事项**（如飞书文档、多维表格、Meegle 研发视图、**飞书任务**）。三类待办分开放：研发/需求/Bug 进看板、待拍板的产品决策进 `decisions.md`、个人和跨部门跟进事项统一进飞书任务——本地 `context/` 不维护第二套看板或杂事待办。
-   - **定稿 3 步发布**：AI 初稿放本地 `drafts/` 快速改；拍板定稿后推上云端（标题用中文格式——PRD 用 `<功能/模块名> PRD` **不带英文短名、日期和 `v0.x` 小版本号**，调研作为时间快照用 `【竞品调研/技术调研/用户调研/行业调研】<核心对象/主题>（YYYY.MM）` 标明维度和月份），推完立刻把本地草稿移进 `archive/`，只在 `roadmap-now.md` 留云端链接，之后只改云端版本。
-2. **先做 Spike 验证，再写完整 PRD**：
-   - 传统做法是“想清楚 → 写几千字 PRD → 排期开发”；在 Vibe Coding 里，跑出一个可测原型的成本比写长文档还低。
-   - 高风险技术可行性、硬件/性能红线或核心用户价值还没证实时，先开一个 **Spike**（写清待验证假设、最小验证手段、通过/止损标准和预算人日）直接进研发实测；验证通过再写完整 PRD，证伪立刻止损并记进 ADR。
-3. **用精简拍板清单代替长文输出**：
-   - 流程跑完后不在对话里贴几千字全文，只给一份精简清单：产出路径 + 独立评审结果 + 最多 2–3 个带建议的选项 A/B 问题，让人 3 分钟内就能拍板。
-
-## 二、 五层目录结构
+## 2. Five-layer directory structure
 
 ```text
 your-product-workspace/
-├── AGENTS.md                     # 【第 1 层】总规范（≤80行）：分级处理、分工边界、开工前检查与输出格式
-├── context/                      # 【第 2 层】背景与当前状态（精简控长）
-│   ├── product-bible.md          # 产品定位、目标用户、核心指标与术语表（<150行）
-│   ├── roadmap-now.md            # 当前排期：本期主目标、截止日、明确不做清单、Now/Next 队列
-│   ├── decisions.md              # ADR 决策记录（Active/Superseded）+ 评审必查清单
-│   └── feishu-config.md          # 协作平台 Token、真实字段映射与已验证 CLI 命令模板
+├── AGENTS.md                     # [Layer 1] Overall conventions (≤80 lines): tiered handling, division-of-labor boundaries, pre-start checks, and output format
+├── context/                      # [Layer 2] Background and current state (kept concise and short)
+│   ├── product-bible.md          # Product positioning, target users, core metrics, and glossary (<150 lines)
+│   ├── roadmap-now.md            # Current schedule: this period's main goal, deadline, explicit not-doing list, Now/Next queues
+│   ├── decisions.md              # ADR decision records (Active/Superseded) + must-check review checklist
+│   └── feishu-config.md          # Collaboration platform Token, real field mappings, and verified CLI command templates
 ├── .agents/
-│   ├── skills/                   # 【第 3 层】领域 Skill（调研、prd-development、review-loop、prototype）
-│   └── commands/                 # 【第 4 层】6 个常用指令
-│       ├── incubate.md           # /incubate：开工前检查 + 需求孵化流程
-│       ├── align.md              # /align：排期重排 + 会后整理 + 每周定时校准
-│       ├── sync-comments.md      # /sync-comments：评审评论处理 + 工作日定时巡检
-│       ├── qa.md                 # /qa：产品走查同步 Bug 表 + 漏项补进评审清单
-│       ├── retro.md              # /retro：上线复盘 + 核对假设推动 Next -> Now
-│       └── radar.md              # /radar：动态外部动态巡检 + 每周定时简报
-├── drafts/                       # AI 本地草稿（快速改，发布云端后移进 archive/）
-└── archive/                      # 历史归档（默认不读，避免旧结论干扰当前工作）
+│   ├── skills/                   # [Layer 3] Domain Skills (research, prd-development, review-loop, prototype)
+│   └── commands/                 # [Layer 4] 6 commonly used commands
+│       ├── incubate.md           # /incubate: pre-start check + requirements incubation process
+│       ├── align.md              # /align: schedule rearrangement + post-meeting cleanup + weekly scheduled calibration
+│       ├── sync-comments.md      # /sync-comments: review comment handling + weekday scheduled checks
+│       ├── qa.md                 # /qa: product walkthrough syncing the Bug table + filling gaps into the review checklist
+│       ├── retro.md              # /retro: post-launch retrospective + verifying hypotheses to push Next -> Now
+│       └── radar.md              # /radar: dynamic external developments check + weekly scheduled briefing
+├── drafts/                       # Local AI drafts (fast editing; moved to archive/ after publishing to the cloud)
+└── archive/                      # Historical archive (not read by default, to keep old conclusions from interfering with current work)
 ```
-第 5 层是**本地 CLI 协同**：通过本机已登录的 `lark-cli`、`meegle` 等命令行工具直接读写云端多维表格、文档评论和研发视图，省去手工复制粘贴。
+Layer 5 is **local CLI collaboration**: through locally logged-in command-line tools such as `lark-cli` and `meegle`, read and write cloud Bitable tables, document comments, and engineering views directly, saving manual copy-pasting.
 
-- **不撑长 `AGENTS.md` 的文件命名法**：本地 `drafts/` 统一 `<类型>-<英文短名>-YYYY-MM-DD.<ext>`（`prd-` / `prd-patch-` / `research-` / `proto-` / `align-` / `align-meeting-` / `comments-` / `radar-`），规则直接写进各 `.agents/commands/*.md` 的落盘路径，只在 `AGENTS.md` 目录表留一句兜底；推云端或跑脚本产生的中间文件（`*.feishu.md` / `*.json`）用完即删，不留 `drafts/`。
-- **POC 和 Spikes 的多维表格用法**：预研课题超过 10 个时，不要另建孤立看板，而是在**同一个多维表格底座**里建 `POC 项目` 和 `Spikes` 子表，并与 `需求收集管理` 做双向关联；Spike 直接记表不写本地 MD，验证期只改 `Spikes` 表状态（需求池用 Lookup 自动带出），`/align` 直接拉取 `Spikes` 表核对结论和超期提醒。
+- **File naming that does not bloat `AGENTS.md`**: local `drafts/` uniformly uses `<type>-<english-short-name>-YYYY-MM-DD.<ext>` (`prd-` / `prd-patch-` / `research-` / `proto-` / `align-` / `align-meeting-` / `comments-` / `radar-`). The rules are written directly into the output paths of each `.agents/commands/*.md`, with only one fallback line left in the `AGENTS.md` directory table; intermediate files produced by pushing to the cloud or running scripts (`*.feishu.md` / `*.json`) are deleted after use and not kept in `drafts/`.
+- **Bitable usage for POCs and Spikes**: when there are more than 10 pre-research topics, do not build a separate isolated board; instead, create `POC projects` and `Spikes` subtables inside **the same Bitable base**, bidirectionally linked with the `requirements intake` table. Spikes are recorded directly in the table, not written as local MD; during validation, only the `Spikes` table status is changed (the requirements pool pulls it in automatically via Lookup), and `/align` pulls the `Spikes` table directly to check conclusions and overdue reminders.
 
-## 三、 动态 Roadmap：解决“人自己也会忘、顺序没想清”
+## 3. Dynamic Roadmap: solving "humans forget too, and the order was never thought through"
 
-静态 Roadmap 文档很快就会过时。Vibe PM 靠 **数量上限 + 三个常用触发点** 让排期保持新鲜：
+Static Roadmap documents go stale quickly. Vibe PM keeps the schedule fresh through **quantity caps + three common trigger points**:
 
-- **数量上限和依赖链**：`context/roadmap-now.md` 限制 `Now ≤ 3`、`Next ≤ 5`，其余全放云端需求池；每条 `Now` 标明是 `Spike` 还是 `Feature`、核心风险和止损线；每条 `Next` 写明 `Blocked By` 解锁条件。
-- **触发点 1 — 随时跑 `/align` 重排与整理会议**：有新想法或顺序乱了随时跑，强制执行**进一出一**（想插队必须挪出一个）、拆 Spike 检查和依赖顺序检查；开完设计/研发关键评审会后，把飞书妙记或纪要直接丢给 `/align`，滤掉过程废话，只提炼 4 类变更（已拍板 ADR / 排期排序 / PRD 与下游 Spec 补丁 / 暴露漏项与 Bug），原始逐字稿不写进 `context/`；开会前也可以用 `/align 会前议程` 从「待拍板事项」30 秒整理出选项 A/B 议题。确认后一次性更新 `roadmap-now.md`、`decisions.md` 和云端状态。
-- **触发点 2 — `/incubate` 开工前检查**：想孵化的需求如果不在 `Now` 队列或前置假设还没过 Spike 验证，直接停下来问人：先建 Spike 验证，还是插队并挪出某一项？
-- **触发点 3 — 每周定时 `/align` 校准**：定时拉取需求池、`Spikes` 表、Bug 表和研发进度，主动提醒截止日期风险、卡住超 3 天的项，以及可以解锁进 `Now` 的 `Next` 项。
+- **Quantity caps and dependency chains**: `context/roadmap-now.md` limits `Now ≤ 3` and `Next ≤ 5`; everything else goes to the cloud requirements pool. Each `Now` item is marked as `Spike` or `Feature`, with its core risk and stop-loss line; each `Next` item states its `Blocked By` unlocking condition.
+- **Trigger 1 -- run `/align` any time to rearrange and clean up meetings**: whenever there is a new idea or the order gets messy, run it; it enforces **one in, one out** (to jump the queue, something must be moved out), a split-out-Spike check, and a dependency-order check. After a key design/engineering review meeting, throw the Feishu Minutes or meeting notes directly to `/align`; it filters out process filler and extracts only 4 kinds of changes (decided ADRs / schedule ordering / PRD and downstream Spec patches / exposed gaps and Bugs), and the raw transcript is not written into `context/`. Before a meeting, you can also use `/align agenda` to assemble option A/B topics from "items awaiting a decision" in 30 seconds. After confirmation, update `roadmap-now.md`, `decisions.md`, and cloud status in one go.
+- **Trigger 2 -- `/incubate` pre-start check**: if a requirement you want to incubate is not in the `Now` queue, or its prerequisite hypothesis has not yet passed Spike validation, stop and ask the human: build a Spike to validate first, or jump the queue and move something out?
+- **Trigger 3 -- weekly scheduled `/align` calibration**: on schedule, pull the requirements pool, the `Spikes` table, the Bug table, and engineering progress, and proactively flag deadline risks, items stuck for more than 3 days, and `Next` items that can be unlocked into `Now`.
 
-## 四、 保证质量的 4 条规则
+## 4. Four rules for quality
 
-1. **按复杂度分级（L0 / Spike / L1 / L2）**：
-   - **L0**：文案/参数微调，对话里直出改动说明。
-   - **Spike**：未证实的高风险假设，直接记进 `Spikes` 表（或出 10 行验证卡）进 Vibe Coding 实测。
-   - **L1（单点需求）**：最多 1 个调研 Skill + 1 轮独立评审。
-   - **L2（跨端/软硬件核心需求）**：最多 2 个调研 Skill + 最多 2 轮独立评审。
-2. **新开独立 Subagent 挑刺（不带生成过程）**：
-   - 评审时单独起一个只读 Subagent，不传写稿时的聊天记录（避免顺着自己的思路放水），且要求**评审模型能力 ≥ 写稿模型**；同时传入 `product-bible`、`roadmap-now`、`decisions` 和评审必查清单，覆盖研发、测试、用户和老板三个视角。
-   - 自动修 P0 严格设轮次上限（L1 限 1 轮、L2 限 2 轮），超限还有 P0 没解就停下来交给人定夺。
-3. **原型只用在需要的地方**：只有 2D 界面流转、配置面板和复杂表单才用 `prototype` 生成单文件 HTML Demo；底层机制、系统交互和性能红线一律用 Mermaid 状态机/时序图画清，不为了画原型而画原型。
-4. **踩坑记录持续补进检查清单**：
-   - `/qa` 走查发现因“PRD 漏写异常态/端侧边界”导致的返工，自动提炼 1 条检查项加进 `decisions.md` 的**评审必查清单**，让下次独立评审自动盯住。
-   - `/retro` 复盘不只看数据，还核对 `roadmap-now.md` 里的假设结论，推动 `Next -> Now` 解锁，并把被推翻的 ADR 标成 `Superseded`。
+1. **Tier by complexity (L0 / Spike / L1 / L2)**:
+   - **L0**: copy/parameter tweaks; output the change description directly in the conversation.
+   - **Spike**: unproven high-risk hypotheses; record directly in the `Spikes` table (or produce a 10-line validation card) and go into Vibe Coding for real testing.
+   - **L1 (single-point requirement)**: at most 1 research Skill + 1 round of independent review.
+   - **L2 (cross-device / core software-and-hardware requirement)**: at most 2 research Skills + at most 2 rounds of independent review.
+2. **Start a fresh independent Subagent to pick faults (without the generation process)**:
+   - For review, start a separate read-only Subagent; do not pass the chat history from writing the draft (to avoid going easy by following its own line of thought), and require that **the review model's capability ≥ the writing model's**. At the same time, pass in `product-bible`, `roadmap-now`, `decisions`, and the must-check review checklist, covering the three perspectives of engineering, testing, users, and the boss.
+   - Automatic P0 fixing has strict round caps (L1 limited to 1 round, L2 to 2 rounds); if P0s remain unresolved past the cap, stop and hand it to a human to decide.
+3. **Prototypes only where needed**: only 2D interface flows, configuration panels, and complex forms use `prototype` to generate a single-file HTML Demo; underlying mechanisms, system interactions, and performance red lines are always drawn clearly with Mermaid state machines/sequence diagrams -- never prototype for the sake of prototyping.
+4. **Continuously add lessons learned to the checklist**:
+   - When a `/qa` walkthrough finds rework caused by "the PRD omitted exception states/device-side boundaries," automatically distill 1 check item and add it to the **must-check review checklist** in `decisions.md`, so the next independent review watches for it automatically.
+   - A `/retro` retrospective does not just look at data; it also verifies the hypothesis conclusions in `roadmap-now.md`, pushes `Next -> Now` unlocking, and marks overturned ADRs as `Superseded`.
 
-## 五、 三个后台定时任务（只读 + 动态 + 去重）
+## 5. Three background scheduled tasks (read-only + dynamic + deduplicated)
 
-配套的 3 个定时任务提示词都在 03-定时巡检与无头自动化套件 里：
-- **每周 `/align` 排期校准**：拉取需求池 + `Spikes` 表（如有）+ Bug 表 + 研发进度，输出 5 项检查、Spike 结论核对和砍需求建议。
-- **每周 `/radar` 外部动态巡检**：不写死赛道，每次从 `product-bible`、`roadmap-now`、`decisions` 和需求池动态定出 3–5 个检索主题（必留 1 个专门找反面证据、挑战现有 ADR 的主题）。
-- **工作日 `/sync-comments` 评审评论巡检**：自动扫出评审中 PRD 的未解决评论（跳过已标「已删除 / 已归档」的死链 URL），按 `comment_id` 去重，>14 天没新回复的老评论不触发完整报告，没新动静就一行跳过，有待处理评论则按 A/B 两类拟好回复稿和拍板问题。
+The prompts for the 3 accompanying scheduled tasks are all in 03-scheduled-patrol-suite:
+- **Weekly `/align` schedule calibration**: pull the requirements pool + the `Spikes` table (if any) + the Bug table + engineering progress, and output 5 checks, Spike conclusion verification, and suggestions for cutting requirements.
+- **Weekly `/radar` external developments check**: do not hardcode a track; each time, dynamically derive 3-5 search topics from `product-bible`, `roadmap-now`, `decisions`, and the requirements pool (always reserving 1 topic specifically for finding counter-evidence and challenging existing ADRs).
+- **Weekday `/sync-comments` review comment check**: automatically scan unresolved comments on PRDs under review (skipping dead-link URLs marked "Deleted / Archived"), deduplicate by `comment_id`; old comments with no new reply for >14 days do not trigger a full report; if there is nothing new, skip with one line; if there are comments to handle, draft replies and decision questions in categories A/B.
 
-这套流程跑顺之后，PM 不用再耗在“写没人看的长文档、手工同步多处看板、翻聊天记录找旧结论”上，可以把时间集中到真正值钱的事上：**定清目标、排对验证顺序、做关键取舍**。
+Once this process runs smoothly, PMs no longer burn time on "writing long documents nobody reads, manually syncing multiple boards, and digging through chat history for old conclusions," and can concentrate on what is truly valuable: **defining goals clearly, ordering validation correctly, and making key trade-offs**.

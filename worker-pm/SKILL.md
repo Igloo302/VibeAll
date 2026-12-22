@@ -55,7 +55,7 @@ at most 2-3 A/B questions with a recommendation. No full-text dumps.
 Slash commands ship in `commands/` and install into `.agents/commands/`:
 `/incubate` `/align` `/sync-comments` `/qa` `/retro` `/radar`.
 
-## Product design workflow (方案期主线)
+## Product design workflow
 
 A feature is a parent artifact (`feature_id`). Design-phase units:
 
