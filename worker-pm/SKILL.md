@@ -54,3 +54,32 @@ at most 2-3 A/B questions with a recommendation. No full-text dumps.
 
 Slash commands ship in `commands/` and install into `.agents/commands/`:
 `/incubate` `/align` `/sync-comments` `/qa` `/retro` `/radar`.
+
+## Product design workflow (方案期主线)
+
+A feature is a parent artifact (`feature_id`). Design-phase units:
+
+- `problem-frame` (Producer): is it long-running, where is the
+  human-bandwidth bottleneck, what decision does this feed.
+  One-shot or no-bottleneck closes `rejected` before design.
+- `competitor-check` (Sensor): verify prior art at origin before
+  borrowing; numbers checked, claims labeled. Someone built it,
+  do not rebuild it.
+- `design-review` (Evaluator): multi-model attack on the draft
+  design, isolated briefs, adjudicate divergences with named
+  evidence. Architecture rounds are not validation.
+- `unit-decompose` (Producer): parent artifact into atomic work
+  units with state machine, gates, legal terminal states.
+- `ladder-design` (Producer): capability rungs L2/L1/L0, same
+  discipline, different carrier; downgrade stated, never silent.
+- `blindrun-plan` (Evaluator): validation criteria before build;
+  data decides, not discussion rounds.
+
+Execution-phase units: `signal-triage` (radar hits: discard or
+charter), `prd-step` (incubate/align, each closes independently),
+`delta-sync` (comment sync outputs a change diff; scope change
+returns to align), `uat-qa` (acceptance against criteria),
+`retro-note` (Learner: outputs at least one executable rule
+update, else no report). Ready-for-Dev is the handoff gate to
+design freeze and coding plan. waiting_external always carries
+owner + wake_at.
