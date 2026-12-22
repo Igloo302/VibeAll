@@ -76,3 +76,14 @@ Slash commands ship with this skill and install into the project
 `.agents/commands/`: `/plan` (read-only plan, approval gate),
 `/review` (independent blind review), `/handoff` (clean close-out).
 They are thin entry points into the steps above, not copies of them.
+
+## Pipeline shape when used standalone
+
+No router? Pick the rung your host supports and say which:
+L2 supervised cross-model subagents (plan session dispatches build
+and blind review), L1 separate cold-start sessions per phase
+(default, one model is enough), L0 single session with file-based
+isolation (spec on disk, review reads spec+diff only, no true
+blind review - label it). Invariants at every rung: spec before
+build, review isolation, compressed callback, close-out, Tier 3
+merge gate. Full ladder: router references/pipeline-ladder.md.
