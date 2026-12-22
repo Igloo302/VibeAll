@@ -27,14 +27,21 @@ evidence mechanical.
 6. **Freshness stated.** Every report carries source dates; stale
    data is labeled stale, not silently reused.
 
-## Triage
+## Work units and workflow
+
+Dispatch unit is the `investigation job`; a Claim (sourced, graded,
+`as_of` dated) is the output atom, 1-N per job.
 
 - **Quick check**: one fact, primary source, answer with citation.
 - **Comparison**: candidates item by item (adoption, maintenance,
   fit, cost), recommendation with named evidence. Position changes
   only on new evidence, never on leading questions.
-- **Deep research**: plan sub-questions, parallel source gathering,
-  synthesis with evidence table and open unknowns.
+- **Deep research**: question-freeze gate first (sub-questions and
+  scope confirmed before searching), search budget cap (hops and
+  sources), counter-evidence pass, synthesis with evidence table.
+- No primary source found closes `inconclusive`, never a
+  fabricated conclusion. Every Claim carries `as_of` and an
+  expiry condition.
 
 ## Scripts
 

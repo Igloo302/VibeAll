@@ -52,3 +52,12 @@ Load when dispatching, reviewing, or merging. Each rule exists because a real ru
   Close the dispatch with outcome, archive the spec after merge,
   clean worktrees/branches, sync memory/board, then report final
   state. Unclosed jobs are open jobs.
+
+- **Circuit breakers everywhere**: every Producer-Evaluator loop
+  carries max_attempts (default 2-3); beyond it the unit closes
+  `escalated` to the human, never loops burning tokens. A spec
+  defect found during build returns to plan, not patched in build.
+- **Honest terminal states**: rejected, inconclusive, superseded,
+  rolled_back, escalated are legal closes. Evidence-insufficient
+  research closes inconclusive; never fabricate a conclusion to
+  close done.

@@ -58,7 +58,10 @@ version, rollback path ready). Admission rejection closes
    (mix in new incidents), and bloat (same score, shorter wins;
    token up ~30% without hard-metric gain rolls back; adding a
    rule first answers which old rule merges or dies). Prefer
-   deleting a rule and re-running over only adding.
+   deleting a rule and re-running over only adding. Ratchet rounds
+   cap out: no net gain for 2 rounds stops and reverts to the last
+   stable version; a holdout set never used in drafting guards
+   against overfitting the sealed incidents.
 
 ## Red lines
 
