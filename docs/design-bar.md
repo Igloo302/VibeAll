@@ -165,3 +165,16 @@ load triggers; VibeAll writes only its own controlled comment
 block, never appends prose into user files; adding a rule first
 answers which old rule merges or dies, same score picks shorter;
 static scan enforces the token budget mechanically.
+
+**Gotchas grow from use, never from imagination.** The highest
+value content in a skill is the failure list, and it only counts
+when it comes from a real incident the user hit while using it.
+Each gotcha is structured: scene, root cause, rule, evidence
+link. A rule without incident evidence does not enter the core.
+The agent collects evidence, proposes the gotcha, and maintains
+the long tail; the human judges whether it is worth keeping,
+where the boundary sits, and which failures become gotchas.
+Rule changes replay against sealed incidents before landing:
+catch the old pit, do not break normal tasks, or roll back.
+Every sentence pays context tax; if removing it changes no
+behavior, delete it.
