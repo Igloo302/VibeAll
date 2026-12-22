@@ -32,7 +32,7 @@ const PROVISIONAL_RE = /\[provisional\]/i;
 // A rule's marker and its evidence/[provisional] marker can sit on different
 // physical lines: prose rules wrap. Group a marker line with its continuation
 // lines so classification sees the whole rule instead of only its first line.
-const RULE_START_RE = /^[ \t]*(?:\d+\. \*\*|- \*\*)/;
+const RULE_START_RE = /^(?:\d+\. \*\*|- \*\*)/;
 // Wrapped rules continue with prose lines. A sibling bullet, heading, table
 // row, blockquote or code fence starts new content and ends the current rule.
 const NEW_BLOCK_RE = /^[ \t]*(?:#{1,6}[ \t]|[-*+][ \t]|\d+[.)][ \t]|\||>|```)/;
