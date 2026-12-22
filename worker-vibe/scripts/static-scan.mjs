@@ -33,14 +33,16 @@ const PROVISIONAL_RE = /\[provisional\]/i;
 // physical lines: prose rules wrap. Group a marker line with its continuation
 // lines so classification sees the whole rule instead of only its first line.
 const RULE_START_RE = /^[ \t]*(?:\d+\. \*\*|- \*\*)/;
-const HEADING_RE = /^[ \t]*#/;
+// Wrapped rules continue with prose lines. A sibling bullet, heading, table
+// row, blockquote or code fence starts new content and ends the current rule.
+const NEW_BLOCK_RE = /^[ \t]*(?:#{1,6}[ \t]|[-*+][ \t]|\d+[.)][ \t]|\||>|```)/;
 const rules = [];
 let currentRule = null;
 for (const line of body.split('\n')) {
   if (RULE_START_RE.test(line)) {
     if (currentRule) rules.push(currentRule);
     currentRule = line;
-  } else if (currentRule && line.trim() && !HEADING_RE.test(line)) {
+  } else if (currentRule && line.trim() && !NEW_BLOCK_RE.test(line)) {
     currentRule += '\n' + line;
   } else if (currentRule) {
     rules.push(currentRule);
