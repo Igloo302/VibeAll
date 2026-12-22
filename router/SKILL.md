@@ -21,99 +21,33 @@ If a micro-tweak grows past 3 files, alters behavior, or hits a risky path (auth
 
 ## 2. Star contract (dispatch mode)
 
-These steps describe **router dispatch mode** (PA + cold-start workers).
-In **standalone mode** (worker used alone in a coding tool) planning and
-build share one session; cold start is recovery only — see
-`worker/references/standalone-flow.md` and the mode qualifiers in §2.1.
-
 ### 2.1 Mode qualifiers
 
 | Mode | Plan / build | Cold start |
 | :--- | :--- | :--- |
-| **Router dispatch mode** (this skill) | Plan and build are **separate Brief v2 jobs**. Plan job is read-only; build starts only after approval. | Normal path: every dispatched worker cold-starts from its brief; chat history is never passed. |
-| **Worker standalone mode** (`worker/SKILL.md` Mode A) | One alignment turn writes a one-page Spec; execution continues in the **same session**. | **Recovery only**: context exhaustion or a fired circuit breaker. |
-
-The split is a dispatch-mode discipline, not a requirement on standalone users.
+| **Router dispatch mode** | Separate read-only plan job, then build job after approval (Brief v2 each). | Normal path: each worker cold-starts from its brief; no chat history. |
+| **Worker standalone mode** (Mode A) | One alignment turn writes a one-page Spec; execution in the **same session**. | **Recovery only**: context exhaustion or circuit breaker. |
 
 ### 2.2 Dispatch steps
 
-1. **1 project = 1 main session.** Check session continuity before starting work:
-   ```bash
-   node scripts/session-check.mjs [--project <id>] [--job-id <id>]
-   ```
-   Handles raw signals only (`PROJECT_SWITCH` / `UNFINISHED_JOB` / `OK`).
-   `.vibeall/dispatch/<job-id>/status.json` is authoritative for that job;
-   `done | rejected | inconclusive | superseded | rolled_back | escalated`
-   are all legal terminal states and never emit `UNFINISHED_JOB`.
-2. **1 feature = 1 job, Brief v2 single format.** Every job gets a
-   self-contained brief with the 9 required fields from
-   `references/work-unit-model.md`: `unit_id`, `domain`, `unit_type`,
-   `risk_tier`, `goal`, `done_when` (at least one mechanically checkable
-   item), `gate_plan`, `budget` (`max_attempts`), `return_contract`
-   (`format`, `summary_max_words`, `artifact_out_dir`), plus core context
-   `parent_id`, `input_refs`, `boundary` (`allowed_writes`/`forbidden`),
-   and optional `domain_ext` (≤ 4 fields). Validate and write it before dispatch:
+1. **Continuity:** `node scripts/session-check.mjs [--project <id>] [--job-id <id>]` -> `PROJECT_SWITCH | UNFINISHED_JOB | OK`. `.vibeall/dispatch/<job-id>/status.json` is authoritative; `done | rejected | inconclusive | superseded | rolled_back | escalated` are legal terminal states.
+2. **Brief v2 single format (9 required fields):** `unit_id`, `domain`, `unit_type`, `risk_tier` (T1|T2|T3), `goal`, `done_when` (>=1 mechanical item), `gate_plan` (T3 needs a `human` gate), `budget.max_attempts`, `return_contract` (`format`, `summary_max_words`, `artifact_out_dir`); plus `parent_id`, `input_refs`, `boundary` (`allowed_writes`/`forbidden`), `domain_ext` (<=4).
    ```bash
    node scripts/dispatch.mjs --input <brief.json>
    node scripts/brief-check.mjs --file .vibeall/dispatch/<unit-id>/brief.json
    ```
-   Writes `brief.json`, `brief.md`, and `status.json` (git `HEAD` or file
-   `mtime` baseline + timestamp) under `.vibeall/dispatch/<unit-id>/`.
-   Missing required fields, invalid `risk_tier`/`budget`, T3 without a
-   `human` gate, or non-checkable `done_when` exit `1`.
-3. **Plan job first (dispatch mode, full features).** Before any coding,
-   dispatch a read-only plan job (`unit_type: "Producer"`, `risk_tier: "T1"`):
-   the worker reads the code and returns a plan — approach, file boundary,
-   1-3 smoke items, risks — in the callback budget. The main session only
-   approves or adjusts; it never reads source to plan. Skip only for
-   micro-tweaks. No approved plan, no build dispatch.
-4. **Serial single-lane build (dispatch mode).** Dispatch one coding
-   worker at a time, cold-start, with only the approved plan brief and
-   workspace path. Do **not** pass chat history.
-5. **Main session budget.** Never paste large source code into the main session (hard cap: **≤ 15 lines**).
-6. **Callback budget (control plane).** Worker returns JSON only, **≤ `return_contract.summary_max_words`** (default 200): `status`, `artifact_ref`, `receipt_ref`, `gate_needed`, `next_owner`. Full evidence lands in `artifact_out_dir`, referenced by URI.
-7. **Review.** Per the anti-duplication protocol below: reuse the
-   worker edition internal review when installed; otherwise dispatch
-   one isolated read-only review job fed only the diff and done_when.
-8. **PA verification and merge.** Verify with:
-   ```bash
-   node scripts/audit-receipt.mjs --receipt <receipt.json> --job-id <unit-id>
-   ```
-   PA checks `done_when` item-by-item coverage, evidence path existence, and verify hash freshness. **Do not perform a second code review in the main session.** On pass, stop at the Tier 3 gate: report in plain language with the smoke list and wait for user confirmation before merging or pushing. After confirmation, merge, close the job in state. On fail, send the worker back with the uncovered items; never merge unverified work.
+   Persists `brief.json`, `brief.md`, `status.json` (git/mtime baseline); invalid brief exits 1.
+3. **Plan job first (dispatch mode):** read-only Producer/T1 plan job (approach, file boundary, 1-3 smoke items, risks); main session approves only, never reads source to plan.
+4. **Serial single-lane build:** one cold-start coding worker at a time, approved plan brief + workspace path only.
+5. **Budgets:** main session pastes <=15 source lines; worker callback <=`return_contract.summary_max_words` (default 200) JSON: `status`, `artifact_ref`, `receipt_ref`, `gate_needed`, `next_owner`. Full evidence lands in `artifact_out_dir` (URI).
+6. **Review:** reuse the installed worker edition's internal review (§3); otherwise one isolated read-only review on diff + `done_when`.
+7. **PA verification and merge:** `node scripts/audit-receipt.mjs --receipt <receipt.json> --job-id <unit-id>`. No second code review in the main session. On pass, stop at the Tier 3 gate and wait for user confirmation before merge/push; on fail, send uncovered items back.
 
 ### 2.3 Receipt format (data plane)
 
-`audit-receipt.mjs` requires a JSON receipt with **per-item verdicts** and
-**`verify_hashes`** proving freshness against bytes on disk:
-
-```json
-{
-  "job_id": "add-csv-export",
-  "done_when": [
-    {
-      "id": "DW-2",
-      "verdict": "pass",
-      "evidence": [
-        "src/invoices/export.test.ts:42",
-        { "path": ".vibeall/dispatch/add-csv-export/artifacts/test.log", "sha256": "<64-char sha256 hex>" }
-      ]
-    }
-  ],
-  "verify_hashes": {
-    "src/invoices/export.ts": "<64-char sha256 hex>",
-    ".vibeall/dispatch/add-csv-export/artifacts/test.log": "<64-char sha256 hex>"
-  }
-}
-```
-
-Rules: `verdict` is `pass | fail | blocked | skipped` (every expected
-`done_when` id must appear and be `pass`); each item carries ≥ 1 evidence
-pointer whose target file exists (`:line` / `#Lline` optional, line must
-be in range); `verify_hashes` maps repo-relative paths to SHA-256 hex
-digests (at least one hash required, `sha256:` prefix optional) and must
-match current files on disk. `items`/`results`, `expected_done_when`,
-`file_hashes`/`hashes`, and `verify_receipt` are accepted aliases; the
-shape above is canonical. A receipt never carries raw logs in chat.
+`audit-receipt.mjs` requires **per-item verdicts** and **`verify_hashes`**:
+`{"job_id":"<id>","done_when":[{"id":"DW-1","verdict":"pass","evidence":["path:line",{"path":"...","sha256":"<64-hex>"}]}],"verify_hashes":{"path":"<64-hex>"}}`.
+`verdict` = `pass | fail | blocked | skipped`; every expected `done_when` id must be present and `pass`, with >=1 evidence pointer whose target exists; `verify_hashes` maps paths to SHA-256 hex matching current disk bytes (at least one hash). Accepted aliases: `items`/`results`, `expected_done_when`, `file_hashes`/`hashes`, `verify_receipt`. Never paste raw logs in chat.
 
 ## 3. Anti-duplication protocol
 

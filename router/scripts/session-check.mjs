@@ -102,7 +102,7 @@ function collectStateJobRefs(state) {
   const push = (id, status) => {
     if (id) refs.push({ id, status: strOrNull(status) });
   };
-  push(jobIdOf(state.unfinished_job), statusOf(state.unfinished_job, 'unfinished'));
+  push(jobIdOf(state.unfinished_job), statusOf(state.unfinished_job, strOrNull(state.job_status) || 'unfinished'));
   push(jobIdOf(state.active_job), statusOf(state.active_job, 'active'));
   push(strOrNull(state.job_id), strOrNull(state.job_status));
   push(strOrNull(state.dispatch_job_id), strOrNull(state.dispatch_status));
@@ -284,6 +284,13 @@ async function main() {
   if (unfinished) triggers.push('UNFINISHED_JOB');
 
   const signal = triggers.length ? triggers[0] : 'OK';
+  const stateJobId = state && typeof state === 'object'
+    ? (strOrNull(state.job_id) || jobIdOf(state.unfinished_job) || jobIdOf(state.active_job))
+    : null;
+  const authoritative = explicitDispatch
+    || (stateJobId ? dispatchById.get(stateJobId) : null)
+    || null;
+
   const payload = {
     signal,
     signals: triggers.length ? triggers : ['OK'],
@@ -291,8 +298,8 @@ async function main() {
     state_path: displayPath,
     current_project: currentProject,
     expected_project: expectedProject,
-    job_id: unfinished ? unfinished.id : strOrNull(explicitId || (state && typeof state === 'object' ? state.job_id : null)),
-    job_status: unfinished ? unfinished.status : strOrNull(explicitDispatch?.status || (state && typeof state === 'object' ? state.job_status : null)),
+    job_id: unfinished ? unfinished.id : (authoritative?.id ?? strOrNull(explicitId || stateJobId)),
+    job_status: unfinished ? unfinished.status : (authoritative?.status ?? strOrNull(state && typeof state === 'object' ? state.job_status : null)),
   };
 
   say(signal);

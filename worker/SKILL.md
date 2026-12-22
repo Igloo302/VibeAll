@@ -93,9 +93,9 @@ Pick the rung your host supports and say which:
   build and blind review; the parent decides at checkpoints only, never
   reads full logs; subagents return compressed conclusion + evidence;
   blind review gets spec + diff only, never the parent's reasoning.
-- **L1** — one model, separate cold-start sessions per phase (default):
-  handoff is files (spec on disk, diff for review); blindness comes from
-  context isolation, not model heterogeneity.
+- **L1** — one model, phase-separated handoffs (default): context resets
+  between phases; handoff is files (spec on disk, diff for review), so
+  blindness comes from context isolation, not model heterogeneity.
 - **L0** — single session: simulate isolation with files (spec on disk,
   context reset or compact, review reads spec + diff only); honest label:
   no true blind review at this rung.
