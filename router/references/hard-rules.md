@@ -61,3 +61,9 @@ Load when dispatching, reviewing, or merging. Each rule exists because a real ru
   rolled_back, escalated are legal closes. Evidence-insufficient
   research closes inconclusive; never fabricate a conclusion to
   close done.
+
+- **Dispatch messages stay minimal**: approval, worktree/branch,
+  build model, blind-review requirement, callback format. Rules
+  live in AGENTS.md and the spec; never restate them in the
+  dispatch message. Restating is token waste and dilutes the
+  actual instruction.

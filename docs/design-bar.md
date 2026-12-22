@@ -157,3 +157,11 @@ themselves. VibeAll recommends combos and wraps them in workflow
 and review; it never competes with professional skills on detail.
 Worker content stays lean: workflow and review in the core, detail
 outsourced to professional skills or on-demand references.
+
+**AGENTS.md bloat is a failure mode, governed like skill bloat.**
+Rules only grow, long-session instructions dilute and contradict.
+Core files carry judgment only, detail lives in references with
+load triggers; VibeAll writes only its own controlled comment
+block, never appends prose into user files; adding a rule first
+answers which old rule merges or dies, same score picks shorter;
+static scan enforces the token budget mechanically.
