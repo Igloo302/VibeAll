@@ -208,3 +208,10 @@ Rule changes replay against sealed incidents before landing:
 catch the old pit, do not break normal tasks, or roll back.
 Every sentence pays context tax `[provisional]`; if removing it changes no
 behavior, delete it.
+
+**Scaffolding, not destination.** VibeAll exists because personal agents
+cannot yet split conversations, dispatch work and verify results on their
+own. The endgame interaction is one-shot. Every rule here should be written
+so an assistant could one day absorb it as default behavior; if a rule only
+makes sense as permanent ceremony, it is probably wrong. Being absorbed is
+success, not failure.

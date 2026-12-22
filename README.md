@@ -1,6 +1,6 @@
 # VibeAll
 
-A field-tested workflow for vibe coding: keep the session as RAM and the filesystem as disk, route work by task semantics, and put deterministic gates under the parts a model cannot be trusted with. v0.2.0.
+VibeAll is a dispatch discipline for personal agents: a Router skill that teaches your assistant how to split work, brief it, send it out and verify what comes back, plus Worker skills that teach the agent doing the work how to plan, build, review and close out. It does not teach agents how to do the work well — specialist skills do that. It teaches them how to work.
 
 One author, several personal projects (apps, XR, desktop tools), several AI subscription pools. The flow has run in real projects, but the sample is exactly that. Team scenarios and multiple people editing one Spec are not validated.
 ## Install (5 minutes, no coding needed)
@@ -98,6 +98,10 @@ Each works alone; together they are the full form. The router never
 re-reviews what the worker already reviewed.
 
 ## The problem
+
+Most people use a personal assistant in one long conversation. That works until the task gets long: days of work, several threads of decisions, and no mechanism to split the conversation — so the user gets lost inside their own task, unsure what is done, what is waiting, and who decided what.
+
+The endgame is one-shot: you say what you want, the result comes back, you confirm. Personal agents are not there yet. Until they can split, dispatch and verify on their own, that discipline has to live somewhere explicit. That is what VibeAll is — and when assistants absorb it as default behavior, VibeAll's job is done.
 
 Long chats forget. At turn 20, across three modules, the model drops early constraints, fixes A and breaks B, and loops on the same error. Most workflow advice is written for engineers: it guards code stability and ignores what the UI actually looks like.
 
