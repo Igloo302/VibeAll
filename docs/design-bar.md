@@ -147,3 +147,13 @@ units over MCP, workers return state and receipts, Tier 3
 decisions land in the pending tray, waiting_external owner/wake
 is board-native. The board is the L2 pipeline carrier, never a
 hard dependency: L0/L1 users run without it.
+
+**Vibe owns workflow and review, never detail capability.** The
+suite governs key workflows (units, order, gates) and review
+mechanisms (blind review, verification, circuit breakers). Domain
+detail quality — how to write the PRD, typeset the page, tune the
+parameter — is capped by the professional skills the user installs
+themselves. VibeAll recommends combos and wraps them in workflow
+and review; it never competes with professional skills on detail.
+Worker content stays lean: workflow and review in the core, detail
+outsourced to professional skills or on-demand references.
