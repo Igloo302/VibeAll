@@ -14,7 +14,7 @@ was paid for by a real failure.
 A skill version is a parent artifact. Units: `elicit-admit`
 (Producer, conversation) -> `draft-skill` (Producer) ->
 `blindrun-eval` (Evaluator, isolated context, never shares the
-elicitation memory) -> `ratchet-patch` (Producer, small fixes) ->
+elicitation memory) -> `improve-patch` (Producer, small fixes) ->
 `promote-skill` (Committer, Tier 3: register with router, archive
 version, rollback path ready). Admission rejection closes
 `rejected` with reasons, or merges into an existing skill.
@@ -53,7 +53,7 @@ version, rollback path ready). Admission rejection closes
    release only, baseline cached, sham arm to exclude length
    placebo. Early stop between layers. Blind runs execute in the
    background; the user sees pass/fail, never homework.
-6. **Iterate by ratchet.** Scores only rise; regression rolls
+6. **Iterate, keep only improvements.** Scores only rise; regression rolls
    back. Guard noise (one lucky run is not improvement), overfit
    (mix in new incidents), and bloat (same score, shorter wins;
    token up ~30% without hard-metric gain rolls back; adding a
