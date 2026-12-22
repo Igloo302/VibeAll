@@ -2,6 +2,7 @@
 
 Independent edition (moved out of blindrun). Units:
 outline-canon-diff (G1a) -> draft (G1b increments) -> canon-commit.
-Publishing belongs to worker-media. Scripts vault-index,
-prose-lint, vault-lint ship with the blindrun package until the
-provisioning build; see blindrun/.vibeall/core/scripts.
+Publishing belongs to worker-media. Its three scripts
+(`vault-index.mjs`, `prose-lint.mjs`, `vault-lint.mjs`) ship with
+this edition under `scripts/`, copied from
+`blindrun/.vibeall/core/scripts/`.

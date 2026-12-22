@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-21-slash-commands-dropped",
+  "date": "2026-12-21",
+  "domain": "worker-coding",
+  "scene": "Installing or slimming the coding worker edition",
+  "root_cause": "v0.2.0 slimming dropped the /plan, /review, /handoff slash commands from the worker install",
+  "rule": "Worker installs include slash commands (/plan, /review, /handoff) in .agents/commands/ in every edition, standalone or provisioned",
+  "evidence": "Larry correction, 2026-12-21 (docs/design-bar.md)",
+  "status": "active",
+  "replay": "Install worker edition, check .agents/commands/ contains /plan, /review, /handoff"
+}

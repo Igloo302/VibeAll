@@ -111,8 +111,10 @@ VibeAll does not reinvent execution. Writing a Spec, running a review, isolating
 
 The same methodology, two ways to run it:
 
-- **Mode A — standalone.** The project has no mature spec/execution skill. VibeAll owns the whole flow: semantic triage → one alignment turn → escort execution in the same session → single final check → smoke, silent archive, digest.
+- **Mode A — standalone (worker alone).** The project has no mature spec/execution skill. VibeAll owns the whole flow: semantic triage → one alignment turn → escort execution **in the same session** (plan and build share one session) → single final check → smoke, silent archive, digest. **Cold start is recovery only** (context exhaustion or circuit breaker), not the normal path.
 - **Mode B — middleware.** The project already runs GitHub Spec Kit, OpenSpec, or Superpowers. The host owns planning, scheduling, and review. VibeAll mounts at three hooks: inject acceptance criteria and frozen states into its plan, guard execution with the deterministic scripts, and tighten its review with the P0 rubric. It produces no second Spec, runs no second review round, and does not steal scheduling.
+
+**Router dispatch mode** (personal assistant + worker) is different from Mode A: it separates a read-only plan job from the build job and cold-starts each worker from a Brief v2 envelope with only the approved plan brief and workspace path. That split is a dispatch-mode rule, not a standalone requirement.
 
 `blindrun/.vibeall/core/scripts/detect.mjs` scans the project read-only and reports `mode`, `coverage`, `stack`, and git/worktree state.
 
@@ -161,7 +163,8 @@ Intermediate users who can install a skill, read a rough diff, or at least eyeba
 ## Directory
 
 - `router/` — dispatch layer for personal agents, domain-agnostic (v0.1).
-- `worker/` — execution layer skill: router, four references, two templates.
+- `worker/` — execution layer skill: router, four references, two templates, four scripts (`checkpoint`, `detect`, `state-gate`, `verify`).
+- `worker-writing/` — writing edition with its three vault/prose scripts (`prose-lint`, `vault-index`, `vault-lint`).
 - `worker-pm/` — PM worker edition: roadmap, spike, blind review.
 - `worker-design/` — design worker edition: gate, four states, hierarchy.
 - `blindrun/` — copyable `.vibeall/` distribution, route block, seven scripts, blindrun protocol.

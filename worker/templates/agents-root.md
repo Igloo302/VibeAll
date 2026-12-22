@@ -8,7 +8,7 @@ Human's current instruction > security and data red lines > subdirectory `AGENTS
 
 ## Routing
 
-- Detect the mode: `node .vibeall/core/scripts/detect.mjs` → `standalone` or `middleware`.
+- Detect the mode: `node scripts/detect.mjs` → `standalone` or `middleware`.
 - Triage by semantics, not file count:
   - micro-tweak (copy/color/spacing, no behavior) → fast pass, no Spec;
   - logic task → one-page Spec, one clarify turn, execute;
@@ -27,10 +27,10 @@ Human's current instruction > security and data red lines > subdirectory `AGENTS
 
 Zero-dependency Node 20+, JSON stdout, stderr summary, exit `0/1/2`.
 
-- `node .vibeall/core/scripts/checkpoint.mjs --files <csv> [--command "<cmd>"]`
-- `node .vibeall/core/scripts/verify.mjs` (default: added diff lines)
-- `node .vibeall/core/scripts/state-gate.mjs --files <UI files>`
-- `node .vibeall/core/scripts/detect.mjs`
+- `node scripts/checkpoint.mjs --files <csv> [--command "<cmd>"]`
+- `node scripts/verify.mjs` (default: added diff lines)
+- `node scripts/state-gate.mjs --files <UI files>`
+- `node scripts/detect.mjs`
 
 Never fake a script result. A quiet skip means "not checked", not "passed".
 

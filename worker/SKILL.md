@@ -12,7 +12,7 @@ description: Use when the user asks to build, fix, or change code in this projec
 Run the read-only detector before choosing any flow:
 
 ```bash
-node .vibeall/core/scripts/detect.mjs
+node scripts/detect.mjs
 ```
 
 It prints JSON: `mode` (`standalone` | `middleware`), `coverage` (`.specify` / `openspec` / Superpowers), `stack`, `git`, `worktree_in_use`.
@@ -51,10 +51,13 @@ Paths are relative to the project root. Zero-dependency Node 20+. JSON on stdout
 
 | Moment | Command | Read |
 | :--- | :--- | :--- |
-| Before any edit | `node .vibeall/core/scripts/checkpoint.mjs --files <csv> [--command "<cmd>"]` | `risk`, `reasons`, snapshot or ref id |
-| Before delivery | `node .vibeall/core/scripts/verify.mjs` (default: added diff lines) | `red` blocks; judge each `yellow` |
-| UI change, before delivery | `node .vibeall/core/scripts/state-gate.mjs --files <UI files>` | `missing` states; a quiet skip means nothing was checked |
-| Mode choice | `node .vibeall/core/scripts/detect.mjs` | `mode`, `coverage`, `stack` |
+| Before any edit | `node scripts/checkpoint.mjs --files <csv> [--command "<cmd>"]` | `risk`, `reasons`, snapshot or ref id |
+| Before delivery | `node scripts/verify.mjs` (default: added diff lines) | `red` blocks; judge each `yellow` |
+| UI change, before delivery | `node scripts/state-gate.mjs --files <UI files>` | `missing` states; a quiet skip means nothing was checked |
+| Mode choice | `node scripts/detect.mjs` | `mode`, `coverage`, `stack` |
+
+This edition ships all four scripts under `scripts/`; they are the
+deterministic anchor and run from the installed skill folder.
 
 The scripts supply evidence, not conclusions. The agent judges each hit and says why. Exit `2` is a script error: paste stderr, use the manual equivalent, and never pretend the check ran. If a script cannot run (Node < 20, missing file), say so and fall back to a manual checklist.
 
@@ -77,13 +80,28 @@ Slash commands ship with this skill and install into the project
 `/review` (independent blind review), `/handoff` (clean close-out).
 They are thin entry points into the steps above, not copies of them.
 
-## Pipeline shape when used standalone
+## Pipeline shape in standalone mode (no router)
 
-No router? Pick the rung your host supports and say which:
-L2 supervised cross-model subagents (plan session dispatches build
-and blind review), L1 separate cold-start sessions per phase
-(default, one model is enough), L0 single session with file-based
-isolation (spec on disk, review reads spec+diff only, no true
-blind review - label it). Invariants at every rung: spec before
-build, review isolation, compressed callback, close-out, Tier 3
-merge gate. Full ladder: router references/pipeline-ladder.md.
+Mode qualifier: this summary applies to **standalone mode** — planning
+and build stay in the **same session**, and cold start is a recovery
+move (context exhaustion or circuit breaker), not the normal path. In
+router dispatch mode the router separates plan and build into distinct
+cold-start jobs; that split is not a standalone requirement.
+
+Pick the rung your host supports and say which:
+- **L2** — supervised cross-model subagents: the plan session dispatches
+  build and blind review; the parent decides at checkpoints only, never
+  reads full logs; subagents return compressed conclusion + evidence;
+  blind review gets spec + diff only, never the parent's reasoning.
+- **L1** — one model, separate cold-start sessions per phase (default):
+  handoff is files (spec on disk, diff for review); blindness comes from
+  context isolation, not model heterogeneity.
+- **L0** — single session: simulate isolation with files (spec on disk,
+  context reset or compact, review reads spec + diff only); honest label:
+  no true blind review at this rung.
+
+Selection: detect subagent support, model count, user budget, task risk;
+prefer L2 for high-risk modules when available, L1 for routine work.
+Never silently downgrade — report the rung and its quality cost.
+Invariants at every rung: spec before build, review isolation,
+compressed callback, close-out, Tier 3 merge gate.

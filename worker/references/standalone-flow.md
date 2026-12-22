@@ -1,6 +1,6 @@
 # Mode A — Standalone Flow
 
-Use this reference only when `detect.mjs` reports `mode: "standalone"`. VibeAll owns planning, execution discipline, and acceptance. Keep the whole flow in one session unless the circuit breaker or context length forces a cold start.
+Use this reference only when `detect.mjs` reports `mode: "standalone"` (**standalone mode**, no router). VibeAll owns planning, execution discipline, and acceptance. **Mode qualifier:** in standalone mode, planning and build happen in the **same session**; cold start is **recovery only** (circuit breaker or context exhaustion). Router dispatch mode is different: it separates a read-only plan job from the build job and cold-starts each worker from a Brief v2 envelope.
 
 ## The flow
 
@@ -14,7 +14,7 @@ Classify the task with the table in `SKILL.md`: micro-tweak / logic task / UI ta
 
 ### 2. One alignment
 
-Do clarification and design in the **same turn**. Do not run a separate planning session, and do not send the user a questionnaire.
+Do clarification and design in the **same turn** (standalone mode). Do not run a separate planning session or a cold-start build here — that split belongs to router dispatch mode, not standalone mode — and do not send the user a questionnaire.
 
 - **Clarify, at most 2 questions.** Ask only what changes the result: who uses it and in what scene, where the data lives and who owns it, what costs money, which old behavior must not change. If the user cannot answer, write an explicit assumption into the Spec and proceed.
 - **Design Gate in the same turn.** For UI tasks, assign L0 / L1 / L2 and freeze the four states before writing code (see `design-gate.md`). Do not ask for a second meeting.
@@ -24,7 +24,7 @@ The Spec shell has a status header, goal, scope/non-goals, acceptance checklist,
 
 ### 3. Escort execution
 
-Execute in the same session by default. "Cold start" is a recovery move, not the normal path — its value is a clean context, and the cost is losing the design conversation. Cold-start only when:
+Execute in the same session by default (standalone mode). "Cold start" is a recovery move, not the normal path — its value is a clean context, and the cost is losing the design conversation. Cold-start only when:
 
 - the context is genuinely exhausted and the Spec is complete enough to stand alone, or
 - the circuit breaker fired and a fresh session is the handoff.

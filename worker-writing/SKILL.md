@@ -15,8 +15,11 @@ A piece is a parent artifact. Units:
   canonized.
 - `canon-commit` (Committer, Tier 3): land approved canon into the
   shared vault; check write conflicts; refresh the index after.
-- Script gates: prose-lint (tone, unsourced claims), vault-lint
-  (wikilinks, YAML). Gates, not units.
+- Script gates (shipped under `scripts/`, zero-dependency Node 20+):
+  `scripts/prose-lint.mjs` (tone, unsourced claims),
+  `scripts/vault-lint.mjs` (wikilinks, YAML), and
+  `scripts/vault-index.mjs` (pre-writing retrieval). Gates, not units,
+  copied from the blindrun core scripts.
 - Outward publishing is media's `publish` unit. Writing stops at
   canon-commit; one publish gate for the whole suite.
 

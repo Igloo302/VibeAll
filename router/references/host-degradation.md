@@ -28,5 +28,5 @@ Different hosts expose different isolation primitives. Match the workflow to the
 
 - **State clearly that there is no independent isolation.** Tell the user in plain language that this chat cannot spin up a separate fresh worker.
 - **Never fake a green light.** Do not run `audit-receipt.mjs` on fabricated evidence, do not invent hashes, and do not mark an unverified item as passed.
-- **Still persist the handoff pack.** Run `dispatch.mjs` (or output the four-section brief cleanly) so the user can open a fresh session, paste it, and return the receipt for verification.
+- **Still persist the handoff pack.** Run `dispatch.mjs` (or output the Brief v2 envelope cleanly) so the user can open a fresh session, paste it, and return the receipt for verification.
 - If the user asks you to proceed inside the same chat anyway, record the limitation clearly in the report and mark independent verification as pending.

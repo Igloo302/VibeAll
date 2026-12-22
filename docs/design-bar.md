@@ -5,20 +5,46 @@ the skill family from quietly becoming a bot family. Every candidate skill must
 answer six questions before it enters the repo. One hard veto, five required
 answers.
 
+## Evidence two tiers
+
+Every rule in this document is either **evidenced** or `[provisional]`;
+unlabeled rules are a defect caught by `worker-vibe/scripts/static-scan.mjs`.
+
+- **Evidenced (Tier 1)** — `gotcha:2026-12-21-whole-package-install` links a
+  real incident recorded in `gotchas/`; every Tier 1 rule links its gotcha id
+  (`gotcha:<id>` or `gotchas/<YYYY-MM-DD-<slug>>.json`). Only Tier 1 rules may land in core
+  SKILL.md files or become hard gates. Current active gotchas:
+  `gotcha:2026-12-21-plan-step-missing`, `gotcha:2026-12-21-review-skipped`,
+  `gotcha:2026-12-21-verify-false-green`,
+  `gotcha:2026-12-21-whole-package-install`,
+  `gotcha:2026-12-22-dispatch-verbosity`,
+  `gotcha:2026-12-21-slash-commands-dropped`.
+- **Provisional (Tier 2)** `[provisional]` — design judgment or hypothesis
+  with no incident record yet. Provisional rules are proposals; they do not
+  enter the core as hard gates and are reported separately by static-scan.
+
+**Blind-run promotion rule:** a provisional rule is promoted to evidenced
+only after a real blind-run incident: the agent drafts a gotcha JSON
+(`scene`, `root_cause`, `rule`, `evidence`, `replay`), a human judges
+keep/boundary and sets `status: active`, the rule links that gotcha id,
+and rule changes replay against sealed incidents (catch the old pit, do
+not break normal tasks, or roll back). No incident, no promotion; delete
+the rule instead of keeping it as folklore.
+
 ## The six questions
 
-1. **Trigger** — What exact user intent or project state activates it? A skill
+1. **Trigger** `[provisional]` — What exact user intent or project state activates it? A skill
    without a crisp trigger cannot be routed to and will fire at random or never.
-2. **Input files** — Which files does it read, and are they files the project
+2. **Input files** `[provisional]` — Which files does it read, and are they files the project
    already has (not a new state file the user must maintain by hand)?
-3. **Gate** — What check decides pass/fail, and what happens on fail
+3. **Gate** `[provisional]` — What check decides pass/fail, and what happens on fail
    (stop, repair loop with a cap, escalate to the user)?
-4. **Output landing** — Where does the result land: which file, diff, or
+4. **Output landing** `[provisional]` — Where does the result land: which file, diff, or
    user-visible receipt? "The agent will handle it" is not a landing.
-5. **Upgrade rule** (soft) — How do installed copies get updated without
+5. **Upgrade rule** (soft) `[provisional]` — How do installed copies get updated without
    overwriting user edits? May be left undefined at admission, but must be
    marked as such in the manifest; it is not a hard veto.
-6. **Deterministic anchor (hard veto)** — Does it ship at least one
+6. **Deterministic anchor (hard veto)** `[provisional]` — Does it ship at least one
    zero-dependency script or hard gate that mechanically verifies something?
    A pure-prompt skill — persona plus workflow text, no script — is rejected
    outright. Prompt-only roles are how a skill family becomes a bot family.
@@ -31,7 +57,7 @@ with a name. VibeAll deliberately ships the configuration without the bot:
 one agent, on-demand roles. The six questions keep every addition honest
 about which part is mechanism and which part is theatre.
 
-## Frozen until blind-run data (2026-12-21)
+## Frozen until blind-run data (2026-12-21) `[provisional]`
 
 From the Orca multi-bot review, these were judged and deliberately NOT built
 before the 72-hour blind run, to keep its variables clean:
@@ -50,7 +76,7 @@ Post-blind-run candidates: read-only tool scoping for the blind reviewer,
 machine-maintained .vibeall/state.json resume state, silence-on-green
 receipts from the scripts.
 
-## Router single-entry provisioning (proposed 2026-12-21, under review)
+## Router single-entry provisioning (proposed 2026-12-21, under review) `[provisional]`
 
 Larry proposal: the Router is the only thing a user installs. It scans
 the target project, judges domain and existing setup, and provisions the
@@ -96,7 +122,8 @@ capped ~1.5KB; router reads zero source lines. Provision status enums:
 FRESH / CLEAN_UPGRADE / USER_MODIFIED_SKIP / NEWER_EXISTS. Provisioning
 implementation waits for both blind runs.
 
-Provisioning scope rule (2026-12-21, from a real install error):
+Provisioning scope rule (evidenced, `gotcha:2026-12-21-whole-package-install`,
+`gotchas/2026-12-21-whole-package-install.json`):
 provision only the domain(s) the project actually is. A coding project
 gets the coding worker only — no writing skill, no vault scripts, no
 writing route-block section. Whole-package injection is a bug: unused
@@ -107,18 +134,20 @@ No silent install, no whole-package install, even when obvious.
 
 Worker installs include slash commands (/plan, /review, /handoff)
 into the project .agents/commands/ — deterministic entry points are
-part of the worker edition, standalone or provisioned. Dropping them
-in the v0.2.0 slimming was an error (Larry, 2026-12-21).
+part of the worker edition, standalone or provisioned (evidenced,
+`gotcha:2026-12-21-slash-commands-dropped`,
+`gotchas/2026-12-21-slash-commands-dropped.json`: dropping them in the
+v0.2.0 slimming was an error, Larry 2026-12-21).
 
 ## Question zero: is it long-running?
 
 Vibe is never one-shot. A domain qualifies only when all three hold:
 
-1. **Long-running**: the work spans many sessions; state must land
+1. **Long-running** `[provisional]`: the work spans many sessions; state must land
    on disk because the next round continues from it.
-2. **Needs a stable workflow**: repeatable steps with acceptance
+2. **Needs a stable workflow** `[provisional]`: repeatable steps with acceptance
    points, not a single generation.
-3. **Human bandwidth is the bottleneck**: output quality suffers
+3. **Human bandwidth is the bottleneck** `[provisional]`: output quality suffers
    because one person cannot hold the whole process in mind —
    checks get skipped, context gets lost, errors go silent.
 
@@ -130,7 +159,7 @@ because there is a next round.
 
 ## Architecture principles (2026-12-22)
 
-**Worker is the product, router is the enhancement layer.** Users
+**Worker is the product, router is the enhancement layer.** `[provisional]` Users
 come in three shapes: PA only (router provisions worker), coding
 tool only (worker standalone, the largest audience), or both
 uncoordinated. Every discipline must first pass "does this hold
@@ -139,7 +168,7 @@ worker. Router adds dispatch, verification, and cross-domain
 scheduling on top. Discipline that lives only in the router
 abandons the standalone majority.
 
-**VibeAll pairs with an Agent Board MCP channel.** VibeAll owns
+**VibeAll pairs with an Agent Board MCP channel.** `[provisional]` VibeAll owns
 discipline (work units, brief contract, gates, close-out); the
 board owns transport (registry, dispatch queue, state
 normalization, approval tray, audit). Router dispatches Brief v2
@@ -148,7 +177,7 @@ decisions land in the pending tray, waiting_external owner/wake
 is board-native. The board is the L2 pipeline carrier, never a
 hard dependency: L0/L1 users run without it.
 
-**Vibe owns workflow and review, never detail capability.** The
+**Vibe owns workflow and review, never detail capability.** `[provisional]` The
 suite governs key workflows (units, order, gates) and review
 mechanisms (blind review, verification, circuit breakers). Domain
 detail quality — how to write the PRD, typeset the page, tune the
@@ -158,7 +187,7 @@ and review; it never competes with professional skills on detail.
 Worker content stays lean: workflow and review in the core, detail
 outsourced to professional skills or on-demand references.
 
-**AGENTS.md bloat is a failure mode, governed like skill bloat.**
+**AGENTS.md bloat is a failure mode, governed like skill bloat.** `[provisional]`
 Rules only grow, long-session instructions dilute and contradict.
 Core files carry judgment only, detail lives in references with
 load triggers; VibeAll writes only its own controlled comment
@@ -166,15 +195,16 @@ block, never appends prose into user files; adding a rule first
 answers which old rule merges or dies, same score picks shorter;
 static scan enforces the token budget mechanically.
 
-**Gotchas grow from use, never from imagination.** The highest
-value content in a skill is the failure list, and it only counts
-when it comes from a real incident the user hit while using it.
+**Gotchas grow from use, never from imagination.** (Evidenced rules;
+see "Evidence two tiers" above for the promotion rule and gotcha ids.)
+The highest value content in a skill is the failure list, and it only
+counts when it comes from a real incident the user hit while using it.
 Each gotcha is structured: scene, root cause, rule, evidence
-link. A rule without incident evidence does not enter the core.
-The agent collects evidence, proposes the gotcha, and maintains
-the long tail; the human judges whether it is worth keeping,
+link. A rule without incident evidence is `[provisional]` and does not
+enter the core. The agent collects evidence, proposes the gotcha, and
+maintains the long tail; the human judges whether it is worth keeping,
 where the boundary sits, and which failures become gotchas.
 Rule changes replay against sealed incidents before landing:
 catch the old pit, do not break normal tasks, or roll back.
-Every sentence pays context tax; if removing it changes no
+Every sentence pays context tax `[provisional]`; if removing it changes no
 behavior, delete it.
