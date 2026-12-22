@@ -85,3 +85,24 @@ version, rollback path ready). Admission rejection closes
   completeness for a candidate domain file.
 
 Slash commands in `commands/`: `/elicit` `/sieve` `/draft-skill` `/blindrun`.
+
+## Rules every skill it produces must obey
+
+- **Description is a routing trigger**, not an ad: when the user
+  needs it, in the user's real words. Test triggering: loads when
+  it should, stays out when it should not.
+- **Short center, thick radiation**: SKILL.md carries judgment
+  only; references hold heavy docs, scripts hold deterministic
+  logic, assets hold templates and skeletons. Never dump all
+  context at once.
+- **Gotchas grow from real use**: structured scene, root cause,
+  rule, evidence. No incident, no gotcha; no evidence, no core
+  rule. Agent proposes, human judges keep and boundary.
+- **Every sentence pays tax**: if removing it changes no
+  behavior, delete it. Adding a rule first answers which old
+  rule merges or dies.
+- **Workflow and review, not detail**: detail quality is capped
+  by professional skills the user installs; recommend combos,
+  wrap them in gates.
+- **Worker standalone first**: discipline must hold without a
+  router; router is the enhancement layer.
