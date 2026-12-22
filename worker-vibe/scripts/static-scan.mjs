@@ -29,7 +29,25 @@ for (const v of vague) if (body.toLowerCase().includes(v)) violations.push(`vagu
 // the rest must be explicitly marked [provisional].
 const EVIDENCE_RE = /gotchas\/[A-Za-z0-9._-]+\.json|\bgotcha:[A-Za-z0-9._-]+|\bevidence:\s*\S+/i;
 const PROVISIONAL_RE = /\[provisional\]/i;
-const rules = body.split('\n').filter(l => /^\d+\. \*\*/.test(l) || /^- \*\*/.test(l));
+// A rule's marker and its evidence/[provisional] marker can sit on different
+// physical lines: prose rules wrap. Group a marker line with its continuation
+// lines so classification sees the whole rule instead of only its first line.
+const RULE_START_RE = /^[ \t]*(?:\d+\. \*\*|- \*\*)/;
+const HEADING_RE = /^[ \t]*#/;
+const rules = [];
+let currentRule = null;
+for (const line of body.split('\n')) {
+  if (RULE_START_RE.test(line)) {
+    if (currentRule) rules.push(currentRule);
+    currentRule = line;
+  } else if (currentRule && line.trim() && !HEADING_RE.test(line)) {
+    currentRule += '\n' + line;
+  } else if (currentRule) {
+    rules.push(currentRule);
+    currentRule = null;
+  }
+}
+if (currentRule) rules.push(currentRule);
 const provisionalRules = rules.filter(l => PROVISIONAL_RE.test(l));
 const evidencedRules = rules.filter(l => !PROVISIONAL_RE.test(l) && EVIDENCE_RE.test(l));
 const unclassified = rules.filter(l => !PROVISIONAL_RE.test(l) && !EVIDENCE_RE.test(l));

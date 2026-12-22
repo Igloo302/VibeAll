@@ -103,7 +103,10 @@ function collectStateJobRefs(state) {
     if (id) refs.push({ id, status: strOrNull(status) });
   };
   push(jobIdOf(state.unfinished_job), statusOf(state.unfinished_job, strOrNull(state.job_status) || 'unfinished'));
-  push(jobIdOf(state.active_job), statusOf(state.active_job, 'active'));
+  // active_job may be a bare id/runtime object with no status of its own;
+  // top-level job_status is the fallback and must be honored so a terminal
+  // top-level status closes the job instead of leaving it UNFINISHED.
+  push(jobIdOf(state.active_job), statusOf(state.active_job, strOrNull(state.job_status) || 'active'));
   push(strOrNull(state.job_id), strOrNull(state.job_status));
   push(strOrNull(state.dispatch_job_id), strOrNull(state.dispatch_status));
   push(strOrNull(state.current_job_id), strOrNull(state.current_job_status));
@@ -135,7 +138,7 @@ function findUnfinishedJob(state) {
       const st = strOrNull(state.job_status) || 'active';
       if (!isTerminal(st)) return { id: state.active_job.trim(), status: st };
     } else if (typeof state.active_job === 'object') {
-      const st = strOrNull(state.active_job.status) || 'active';
+      const st = strOrNull(state.active_job.status) || strOrNull(state.job_status) || 'active';
       if (!isTerminal(st)) {
         return {
           id: strOrNull(state.active_job.id ?? state.active_job.job_id),
