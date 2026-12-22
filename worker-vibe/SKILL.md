@@ -106,3 +106,11 @@ Slash commands in `commands/`: `/elicit` `/sieve` `/draft-skill` `/blindrun`.
   wrap them in gates.
 - **Worker standalone first**: discipline must hold without a
   router; router is the enhancement layer.
+
+## What it creates
+
+A worker edition, plus its matching router domain module when the
+user wants dispatch from a personal assistant. Router pairing is
+offered, never forced: if the user confirms no router, ship the
+worker standalone with its own ladder summary and discipline
+complete. Ask once during elicitation; respect the answer.
