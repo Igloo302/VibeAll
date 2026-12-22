@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// VibeAll blindrun · prose-lint.mjs
+// VibeAll Worker Writing · prose-lint.mjs
 // Post-draft lint: line-level scan for AI clichés, structural anomalies
 // (bold density / uniform paragraph lengths), and unsourced data. English lexicon by
 // default; pass --lang zh for the Chinese lexicon. Zero dependencies, Node 20+.
 //
-// Usage: node .vibeall/core/scripts/prose-lint.mjs --file drafts/post.md [--lang en|zh]
+// Usage: node scripts/prose-lint.mjs --file drafts/post.md [--lang en|zh]
 // Exit codes: 0 clean / 1 issues found / 2 script error
 
 import { promises as fs } from 'node:fs';

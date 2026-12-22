@@ -5,24 +5,39 @@ description: Use when the user asks to draft or revise notes, fiction, or long-f
 
 # VibeAll Worker Writing
 
-A piece is a parent artifact. Units:
+A document is a parent artifact linked by `doc_id`; never close an
+entire piece as a single dispatch. Dispatch one bounded unit at a
+time:
 
-- `outline-canon-diff` (Producer): anchor in existing notes
-  (vault-index), outline plus new-canon diff. **G1a**: user
-  approves new settings before drafting, never after.
-- `draft` (Producer): write within style baseline; settings that
-  emerge mid-draft are captured as G1b increments, not silently
-  canonized.
-- `canon-commit` (Committer, Tier 3): land approved canon into the
-  shared vault; check write conflicts; refresh the index after.
-- Script gates (shipped under `scripts/`, zero-dependency Node 20+):
-  `scripts/prose-lint.mjs` (tone, unsourced claims),
-  `scripts/vault-lint.mjs` (wikilinks, YAML), and
-  `scripts/vault-index.mjs` (pre-writing retrieval). Gates, not units,
-  copied from the blindrun core scripts.
-- Outward publishing is media's `publish` unit. Writing stops at
-  canon-commit; one publish gate for the whole suite.
+1. **`outline-canon-diff` (`/outline`, `T1/T2`):** run
+   `scripts/vault-index.mjs` to anchor existing notes, then produce
+   the outline plus new-canon diff. **G1a**: user approves new
+   settings before drafting — never wait until after a full draft.
+2. **`draft` (`/draft-piece`, `T2`):** draft within the style
+   baseline; run `scripts/prose-lint.mjs` and
+   `scripts/vault-lint.mjs` automatically inside the worker (max
+   **2** repair attempts -> `stopped:escalated`). Capture emergent
+   settings as **G1b** increments; never silently canonize them.
+3. **`canon-commit` (`T3`):** after human confirmation, write
+   approved canon into the shared vault (check write conflicts) and
+   refresh `scripts/vault-index.mjs`.
 
-Red lines: unconfirmed settings stay proposals, never canon in
-text; revisions keep the original; speculation labeled; lint
-repair loops capped by max_attempts, then escalate.
+## Script gates (deterministic, not work units)
+
+Shipped under `scripts/` (zero-dependency Node 20+):
+- `scripts/vault-index.mjs` — pre-writing retrieval & index refresh.
+- `scripts/prose-lint.mjs` — tone, clichés, and unsourced claims.
+- `scripts/vault-lint.mjs` — wikilinks, YAML, and backup check.
+
+## Boundary
+
+Writing stops at `canon-commit` (`T3`). Outward publishing is owned
+exclusively by `worker-media` (`/publish`); writing carries no
+separate publish gate.
+
+## Red lines
+
+- Unconfirmed settings stay proposals, never canon in text.
+- Revisions preserve the original; speculation stays labeled.
+- Script-gate repair loops self-heal inside the worker, capped at
+  **2** attempts before `stopped:escalated`.

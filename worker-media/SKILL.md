@@ -5,8 +5,30 @@ description: Use when the user is running a content account - picking topics, dr
 
 # VibeAll Worker Media
 
-Writing makes the piece; media ops runs the account. This edition
-owns the pipeline: topic -> draft -> visuals -> publish gate -> review.
+Writing makes the piece; media ops runs the account. A published
+piece is a parent artifact (`content_id`), never closed as one
+full-lifecycle job. Dispatch one bounded stage at a time:
+
+- **`/topic` (`T1/T2`, `topic-pitch`):** propose **2–3 topic
+  candidates** for user selection (hook, audience fear/desire, why
+  now, evidence from past posts). No hook, no draft; rejected topics
+  close `stopped:rejected`.
+- **`/draft` (`T2`, `draft-package`):** platform-shaped draft +
+  layout/visual sample. Delegate covers and visual samples to
+  `worker-design /sample` instead of maintaining a parallel sampling
+  flow in media. Run `scripts/post-lint.mjs` (max 2 repair attempts)
+  and check occlusion before delivery.
+- **`/publish` (`T3`, `publish`):** unified outward publish gate for
+  the whole suite (including `worker-writing` pieces). If the piece
+  contains facts, numbers, or external claims, it **must pass
+  `worker-research /verify` before publishing**. Human approval
+  required every time.
+- **`/review-data` (`T1`, `post-review`):** **never blocks closing
+  `/publish`**. When `/publish` closes `done`, open a separate
+  `waiting` review-data unit (`waiting: publish + N days checkpoint,
+  check YYYY-MM-DD`) picked up in weekly sweeps. Output **must write
+  back at least 1 concrete preference update to `/topic`** —
+  otherwise emit no empty report.
 
 ## Red lines
 
@@ -17,31 +39,15 @@ owns the pipeline: topic -> draft -> visuals -> publish gate -> review.
    image counts and ratios, checked mechanically before the publish
    gate, not discovered at upload.
 3. **Publish needs approval.** Drafting, visuals, and scheduling are
-   Tier 1/2; pressing publish is Tier 3, every time.
+   `T1/T2`; pressing publish is `T3`, every time.
 4. **Account isolation.** Each account has its own channel, style,
    and data. Never cross-post or cross-style without explicit say-so.
-5. **Sample before set.** Cover direction approved on one sample
-   before producing the full image set. Stable visual system,
-   rotating palette; cover always carries a real visual.
-6. **Review with data.** After publishing, record views/likes/saves
-   at fixed checkpoints (e.g. 24h) into the published index; topic
-   choices cite past data, not vibes.
+5. **Sample before set.** Delegate cover direction to `worker-design
+   /sample`; approve one sample before producing the full image set.
+6. **Data updates topics.** Record views/likes/saves at checkpoints
+   into the published index; topic choices cite past data, not vibes.
 
-## Work units
-
-A post is a parent artifact (`content_id`), never one job. Units:
-
-- `topic-pitch` (Producer): hook, audience fear/desire, why now.
-  No hook, no draft. Rejected topics close `rejected`.
-- `draft-package` (Producer): platform-shaped draft + cover sample
-  (reuse design `/sample`), caps green, occlusion checked.
-- `publish` (Committer, Tier 3): checklist green + user approval,
-  publish via the account channel, record into the index.
-- `post-review` (Learner): T+N delayed read-only checkpoint;
-  scheduled at publish, never blocks closing the publish unit.
-  Lessons reflux into topic weights and the style baseline.
-
-## Scripts
+## Scripts (deterministic gates, not work units)
 
 - `scripts/post-lint.mjs` — title/body caps and banned AI-tone
   phrases for a draft file.

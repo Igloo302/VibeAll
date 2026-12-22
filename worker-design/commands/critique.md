@@ -1,7 +1,5 @@
-# /critique — Independent design review
+# /critique — Isolated design review (`T1`, max 2 rounds)
 
-1. Fresh reviewer, fed only the visuals, the viewpoint sentence, and
-   the four-state freeze. Not the designer's rationale.
-2. Check: hierarchy (viewpoint first?), repetition (same template?),
-   occlusion/crop, copy plainness, numbers reconciling.
-3. Output: verdict, top 3 fixes with evidence, keep-list.
+1. Runs only **after** a single direction is picked from `/sample`, in a fresh context fed only the visuals, viewpoint sentence, and fidelity-scoped state freeze (never the designer's rationale).
+2. Check hierarchy (viewpoint first?), repetition, occlusion/crop, copy plainness, numbers reconciling.
+3. Max **2 rounds**; return verdict **`Approve / Revise / Escalate to human`**, top 3 fixes with evidence, and keep-list.

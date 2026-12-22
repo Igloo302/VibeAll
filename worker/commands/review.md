@@ -11,3 +11,5 @@ Review the current diff against the approved plan and done_when items.
    done_when items. P0 must be zero before delivery is claimed.
 4. Run the deterministic checks first (verify script on added diff
    lines; state-gate for UI files) and include their JSON summary.
+5. `build <-> review` rework is capped at **2 attempts** (beyond that,
+   close `stopped:escalated`). Plan/Spec defects return to `/plan`.

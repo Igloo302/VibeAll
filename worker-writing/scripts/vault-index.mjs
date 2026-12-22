@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// VibeAll blindrun · vault-index.mjs
+// VibeAll Worker Writing · vault-index.mjs
 // Pre-writing retrieval: scan an Obsidian vault's .md files, extract filename/aliases/
 // tags/frontmatter fields, rank the Top 5 notes for a topic, and return exact
 // [[wikilink names]]. Zero dependencies, Node 20+.
 //
-// Usage: node .vibeall/core/scripts/vault-index.mjs --vault ~/Vault --topic "payment retry"
+// Usage: node scripts/vault-index.mjs --vault ~/Vault --topic "payment retry"
 // Exit codes: 0 done (including cold_start) / 2 script error
 
 import { promises as fs } from 'node:fs';

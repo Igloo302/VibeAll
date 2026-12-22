@@ -27,23 +27,28 @@ evidence mechanical.
 6. **Freshness stated.** Every report carries source dates; stale
    data is labeled stale, not silently reused.
 
-## Work units and workflow
+## Work units and depth rules
 
-Dispatch unit is the `investigation job`; a Claim (sourced, graded,
-`as_of` dated) is the output atom, 1-N per job.
+The dispatch unit is a bounded investigation (`/research`, `/compare`)
+or blind verification (`/verify`, `T1`). A **Claim** is the verifiable
+output item format inside a report — one job may produce multiple
+Claims.
 
-- **Quick check**: one fact, primary source, answer with citation.
-- **Comparison**: candidates item by item (adoption, maintenance,
-  fit, cost), recommendation with named evidence. Position changes
-  only on new evidence, never on leading questions.
-- **Deep research**: question-freeze gate first (sub-questions and
-  scope confirmed before searching), search budget cap (hops and
-  sources), counter-evidence pass, synthesis with evidence table.
-- No primary source found closes `inconclusive`, never a
-  fabricated conclusion. Every Claim carries `as_of` and an
-  expiry condition.
+| Depth | Search-round cap (tunable default) | Gate / Flow |
+| :--- | :---: | :--- |
+| **Quick check** | `<= 3` rounds | One fact, primary source, citation |
+| **Comparison** | `<= 5` rounds | Candidates item by item; position changes only on new evidence |
+| **Deep research** | `<= 8` rounds | **Half-page question freeze first** (sub-questions + scope approved before searching), then parallel search + counter-evidence pass |
 
-## Scripts
+- **Honest stop:** when no primary source can be located within budget,
+  close cleanly as `stopped:inconclusive` and list all searched
+  paths/queries — never fabricate certainty.
+- **Dated & expiring Claims:** every Claim carries `as_of`
+  (`YYYY-MM-DD`) and a one-line expiry condition ("what would
+  invalidate or expire this claim"), alongside source and
+  counter-evidence.
+
+## Scripts (deterministic gates, not work units)
 
 - `scripts/source-lint.mjs` — report carries citations, dates, and
   no unsourced numbers.

@@ -8,6 +8,30 @@ description: Use when the user asks about their home network, servers, container
 Home network is the entry scene; the discipline covers every machine
 you own: router, NAS, home server, cloud node, domain, backup.
 
+## Work units (keep check, backup, and change separate)
+
+- **`/ops-check` (`T1`):** pure read-only check and doc-vs-live drift
+  comparison. Never makes changes.
+- **`/ops-backup` (`T2`):** run backup plus a **minimum usability
+  check** (artifact exists, non-empty, checksum valid or archive
+  directory readable — never trust an unverified file).
+- **`/ops-change` (`T2/T3`):** confirm backup and rollback steps are
+  written -> execute -> verify after -> write docs back.
+
+### Hard execution rules
+
+1. **Small-change broadcast default:** for small reversible `T2`
+   changes, the default is to **execute immediately after broadcasting
+   notice** (or state an explicit silence window — no ambiguous wait).
+2. **Rollback stays off the normal path:** trigger rollback only
+   after confirming a real failure (rule out transient network jitter
+   or a verification timeout first).
+3. **Rollback failure = hard stop:** close immediately as
+   `stopped:escalated` and hand control to the human. Forbid
+   consecutive ad-hoc repair attempts that widen blast radius.
+   Regardless of outcome (success, partial failure, or post-rollback),
+   always output a doc write-back draft.
+
 ## Red lines
 
 1. **Read before change.** Current docs and live state first; never
@@ -38,9 +62,9 @@ you own: router, NAS, home server, cloud node, domain, backup.
 ## Triage
 
 - **Read-only check**: status, logs, inventory. Run directly, report.
-- **Small reversible change**: config tweak with backup + rollback.
-  Proceed, broadcast result.
-- **Risky change**: network, storage, auth, anything that can lock
+- **Small reversible change (`T2`)**: config tweak with backup + rollback.
+  Broadcast notice, then proceed immediately by default.
+- **Risky change (`T3`)**: network, storage, auth, anything that can lock
   you out or lose data. Plan first, approval gate, maintenance window.
 
 Grade impact by who is affected, not only by technical reversibility:

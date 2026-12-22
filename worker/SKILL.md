@@ -23,6 +23,24 @@ It prints JSON: `mode` (`standalone` | `middleware`), `coverage` (`.specify` / `
 
 `references/design-gate.md` and `references/gatekeeper-rubric.md` apply to both modes.
 
+## Work units & gates
+
+- `plan` (`/plan`, `T1`) -> `build` (worktree edit, `T2`) -> `review`
+  (`/review`, isolated heterogeneous blind review seeing spec + diff
+  only, `T1`) -> `merge` (`/handoff` close-out & confirmation, `T3`).
+- `detect`, `checkpoint`, `verify`, and `state-gate` are **automatic
+  script gates**, not LLM work units. Keep `verify` (script gate)
+  distinct from `merge` (`T3` human-confirmed unit).
+- **Four loop rules:**
+  1. `build <-> review` rework cap is **2 attempts**; exceeding closes
+     `stopped:escalated`.
+  2. If `build` or `review` uncovers a defect in the plan/Spec itself,
+     explicitly return to `/plan` to revise instead of patching in `build`.
+  3. Before merging, check whether the base branch advanced; if drifted,
+     rebase and re-run `verify` before merging.
+  4. **Fast lane:** 1–2 obvious typos or single-line small edits skip
+     full `plan -> review` (Router handles directly or `build -> verify -> merge`).
+
 ## 2. Triage by semantics, not file count
 
 Do not open a Spec because a diff touched three files. Classify the task first:
@@ -41,7 +59,10 @@ Not every task deserves the flow. Skip it entirely for unvalidated 0→1 prototy
 ## 3. Four red lines (both modes)
 
 1. **Snapshot before change; pause on high risk.** Run `checkpoint` before touching source. `risk=HIGH` → post `reasons` verbatim and wait for confirmation. Never decide on the user's behalf that an `rm -rf` or a migration is fine.
-2. **Circuit breaker at three.** The same error tried three times without a fix, or an architecture that will not work → stop. Write progress, ruled-out paths, and blockers into the Spec's Handoff Notes; hand off. Do not burn budget in a death loop.
+2. **Circuit breaker.** After 2 failed `build <-> review` rework
+   rounds (or the same error failing repeatedly), stop and close
+   `stopped:escalated`. Write progress, ruled-out paths, and blockers
+   into the Spec's Handoff Notes; hand off. Do not burn budget looping.
 3. **Delivery gate: verify diff lines + P0 four types.** Before saying "done / ready / committed", run `verify` on the newly added lines and a blind review against the P0 rubric. Any `red` or any open P0 blocks delivery.
 4. **Build green is not acceptance.** A passing `typecheck`/`build` proves compilation, not that the feature works. Acceptance also needs the Spec checklist, four states (UI), and a human smoke pass. Never present "all checks green" as "the task is done".
 
@@ -88,20 +109,19 @@ move (context exhaustion or circuit breaker), not the normal path. In
 router dispatch mode the router separates plan and build into distinct
 cold-start jobs; that split is not a standalone requirement.
 
-Pick the rung your host supports and say which:
-- **L2** — supervised cross-model subagents: the plan session dispatches
-  build and blind review; the parent decides at checkpoints only, never
-  reads full logs; subagents return compressed conclusion + evidence;
-  blind review gets spec + diff only, never the parent's reasoning.
-- **L1** — one model, phase-separated handoffs (default): context resets
-  between phases; handoff is files (spec on disk, diff for review), so
-  blindness comes from context isolation, not model heterogeneity.
-- **L0** — single session: simulate isolation with files (spec on disk,
-  context reset or compact, review reads spec + diff only); honest label:
+Pick the rung your host supports and say which (`L0 / L1 / L2` is
+reserved for design fidelity):
+- **Rung 2** — supervised cross-model subagents: the plan session
+  dispatches build and blind review; parent decides at checkpoints
+  only; blind review gets spec + diff only, never parent reasoning.
+- **Rung 1** — one model, phase-separated handoffs (default): context
+  resets between phases; handoff is files (spec on disk, diff for
+  review), so blindness comes from context isolation.
+- **Rung 0** — single session: simulate isolation with files (spec on
+  disk, reset/compact, review reads spec + diff only); honest label:
   no true blind review at this rung.
 
-Selection: detect subagent support, model count, user budget, task risk;
-prefer L2 for high-risk modules when available, L1 for routine work.
-Never silently downgrade — report the rung and its quality cost.
-Invariants at every rung: spec before build, review isolation,
-compressed callback, close-out, Tier 3 merge gate.
+Selection: prefer Rung 2 for high-risk modules when available, Rung 1
+for routine work. Never silently downgrade — report the rung and its
+quality cost. Invariants at every rung: spec before build, review
+isolation, compressed callback, close-out, `T3` merge gate.

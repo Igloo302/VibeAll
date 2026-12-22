@@ -3,9 +3,9 @@
 Not every host supports cross-model subagents, and not every user
 has multiple model quotas. The pipeline shape adapts; the
 discipline does not. Router probes host capability and user budget
-first, picks a rung, and states the cost of the rung plainly.
+first, picks a rung, and states the cost of the rung plainly. (`L0 / L1 / L2` is reserved for design fidelity.)
 
-## L2 Full (supervised, cross-model)
+## Rung 2 — Full (supervised, cross-model)
 
 Plan session supervises: same session dispatches build and blind
 review as cross-model subagents. Parent decides at checkpoints
@@ -14,14 +14,14 @@ conclusion + evidence. Blind review stays isolated: spec + diff
 only, parent never feeds its reasoning. Highest quality, highest
 cost. Requires subagent-capable host + multiple models.
 
-## L1 Single model, separate sessions (default)
+## Rung 1 — Single model, separate sessions (default)
 
 One model, plan/build/review as separate cold-start sessions.
 Handoff is files: spec on disk, diff for review. Blindness comes
 from context isolation, not heterogeneity. Works in most coding
 tools; this is the default rung for a one-model user.
 
-## L0 Single session
+## Rung 0 — Single session
 
 One conversation window only. Simulate isolation with files: plan
 writes the spec, context resets or compacts, build re-reads the
@@ -38,6 +38,6 @@ only the execution carrier, never the gates.
 ## Selection
 
 Detect: subagent support, model count, user budget, task risk.
-High-risk modules prefer L2 when available; routine work at L1
+High-risk modules prefer Rung 2 when available; routine work at Rung 1
 is fine. Never silently downgrade: report the rung and what it
 costs in quality.

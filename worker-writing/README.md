@@ -1,8 +1,12 @@
-# VibeAll Worker Writing (v0.1)
+# VibeAll Worker Writing (v0.2)
 
-Independent edition (moved out of blindrun). Units:
-outline-canon-diff (G1a) -> draft (G1b increments) -> canon-commit.
-Publishing belongs to worker-media. Its three scripts
-(`vault-index.mjs`, `prose-lint.mjs`, `vault-lint.mjs`) ship with
-this edition under `scripts/`, copied from
-`blindrun/.vibeall/core/scripts/`.
+Standalone writing edition. A piece is a parent artifact linked by
+`doc_id`, processed as three bounded units:
+
+1. `outline-canon-diff` (`/outline`, `T1/T2`) — `vault-index` anchor + outline + new-canon diff (**G1a** human approval before drafting).
+2. `draft` (`/draft-piece`, `T2`) — style-baseline draft + internal `prose-lint` and `vault-lint` (max 2 repair attempts) + **G1b** emergent-setting delta.
+3. `canon-commit` (`T3`) — human-confirmed vault write + `vault-index` refresh.
+
+Outward publishing routes exclusively to `worker-media` (`/publish`).
+Its three zero-dependency Node 20+ scripts (`vault-index.mjs`,
+`prose-lint.mjs`, `vault-lint.mjs`) live under `scripts/`.

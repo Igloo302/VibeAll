@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// VibeAll blindrun · vault-lint.mjs
+// VibeAll Worker Writing · vault-lint.mjs
 // Pre-save validation: back up the original file, validate YAML frontmatter syntax,
 // verify [[wikilinks]] against the whole vault, and report orphans plus reverse-link
 // candidates. Conservative parsing; unknown YAML fields are preserved. Zero dependencies,
 // Node 20+.
 //
-// Usage: node .vibeall/core/scripts/vault-lint.mjs --vault ~/Vault --file ~/Vault/note.md
+// Usage: node scripts/vault-lint.mjs --vault ~/Vault --file ~/Vault/note.md
 // Exit codes: 0 pass / 1 problem found (bad YAML or fabricated links) / 2 script error
 
 import { promises as fs } from 'node:fs';

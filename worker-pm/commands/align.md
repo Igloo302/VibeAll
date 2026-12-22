@@ -1,9 +1,6 @@
-# /align — Roadmap reprioritization + meeting digest
+# /align — Roadmap reprioritization + Ready-for-Dev freeze (`T1/T2`, `prd-step`)
 
 1. Pull pool, spikes, bugs, dev progress (cloud CLI when available).
-2. Enforce Now <= 3 / Next <= 5, one-in-one-out, dependency order,
-   spike checks. Flag deadline risk and items stuck > 3 days.
-3. Meeting mode: digest minutes into only four change types — decided
-   ADRs, ordering changes, PRD/spec patches, exposed gaps/bugs. Raw
-   transcripts never enter context/.
-4. Confirm once, then update roadmap-now, decisions, and cloud status.
+2. Enforce `Now <= 3 / Next <= 5`, one-in-one-out, dependency order, spike checks. Flag deadline risk and items stuck > 3 days; mark externally blocked items `waiting` with who/condition + `next_check_date`.
+3. Meeting mode: digest minutes into only four change types — decided ADRs, ordering changes, PRD/spec patches, exposed gaps/bugs. Raw transcripts never enter `context/`.
+4. **Ready-for-Dev freeze gate:** confirm scope, acceptance criteria, and dependencies are locked before handing off to design/coding. Update `roadmap-now`, `decisions`, and cloud status after one confirmation.

@@ -1,12 +1,15 @@
 # Router domain module: design
 
-Load only when the job is design. Worker: vibeall-worker-design.
+Load only when the job is design. Worker: `vibeall-worker-design`.
 
-- Triage: L0 tweak / L1 single screen / L2 new surface or system.
-- Brief done_when: sample approved before set production, four states
-  frozen, occlusion/crop check passed at delivery size.
+- `/design-gate` is a fidelity triage gate (not a long unit):
+  `L0` concept (no script gate, four-state exempt, direction pick),
+  `L1` core proposal (`copy-lint`, main + Empty/Error, alignment),
+  `L2` delivery freeze (`state-coverage` + `copy-lint`, full 4-state
+  freeze, handoff pack for `coding` / `pm`).
+- Checkpoints: user picks one `/sample` direction before `/critique`;
+  `/critique` runs isolated, max **2** rounds, returning only
+  `Approve / Revise / Escalate to human`.
 - Never dispatch a full set in an unapproved direction.
-- Report: show the sample, name the viewpoint in one sentence, ask
-  pick/adjust. Quality claims only with visible comparison.
 - Banned words in chat: design gate levels, state freeze internals.
   Say: here is the direction, tell me if this feel is right.

@@ -9,6 +9,31 @@ Goals local, collaboration in the cloud, results as checklists.
 Never write a long PRD for an unvalidated assumption; never output a
 wall of text when a decision checklist will do.
 
+## Work units (command map)
+
+A feature is a parent artifact (`feature_id`). Keep command names as-is;
+dispatch one bounded unit at a time:
+
+- **`/radar` (`T1`, `signal-triage`):** every hit must receive one of
+  **3 dispositions** — discard / park (stage) / promote to `/incubate`
+  (no report-only dead ends).
+- **`/incubate`, `/align` (`T1/T2`, `prd-step`):** each closes
+  independently; `/align` exits through the **Ready-for-Dev freeze
+  gate** (scope, acceptance criteria, and dependencies locked before
+  handing off to design/coding).
+- **`/sync-comments` (`T1/T2`, `delta-sync`):** classify pulled
+  comments into **3 buckets** — no scope change (absorb directly) /
+  scope change (return to `/align` for re-review) / conflict (escalate
+  to human decision).
+- **`/qa` (`T1`, `uat-qa`):** verify shipped behavior independently
+  against **Ready-for-Dev** acceptance criteria.
+- **`/retro` (`T1`, `retro-note`):** must output **at least 1
+  executable rule update** (file a gotcha for `vibe` or add a check
+  to `context-lint`), otherwise emit no empty report.
+
+Any unit waiting on eng, design, or stakeholders uses `waiting` with
+who/condition + `next_check_date` (`YYYY-MM-DD`), swept weekly.
+
 ## Workspace shape
 
 - `context/product-bible.md` — positioning, users, metrics, glossary (<150 lines)
@@ -22,11 +47,12 @@ bodies, status, and defects. Never maintain two boards.
 
 ## Triage by complexity
 
-- **L0** copy/parameter tweak: answer inline.
+(`L0 / L1 / L2` is reserved for design fidelity.)
+- **Micro** copy/parameter tweak: answer inline.
 - **Spike** unvalidated high-risk assumption: 10-line validation card
   (hypothesis, cheapest test, pass/stop criteria, budget) before any PRD.
-- **L1** single feature: at most 1 research pass + 1 blind review round.
-- **L2** cross-platform/core: at most 2 research passes + 2 review rounds.
+- **Single-feature**: at most 1 research pass + 1 blind review round.
+- **Cross-platform**: at most 2 research passes + 2 review rounds.
 
 ## Roadmap discipline
 
@@ -35,51 +61,33 @@ bodies, status, and defects. Never maintain two boards.
 - Every Next item states its Blocked By unlock condition.
 - Inserting means removing one (one-in-one-out), always explicit.
 
-## Blind review
+## Blind review & output discipline
 
-Fresh read-only reviewer, never fed the drafting conversation.
-Reviewer model >= drafter model. Feed product-bible, roadmap-now,
-decisions, and the review checklist. Auto-fix P0 within round caps;
-beyond caps, stop and hand to the human.
+Fresh read-only reviewer, never fed the drafting conversation;
+reviewer model >= drafter model. Feed `product-bible`, `roadmap-now`,
+`decisions`, and the review checklist. Auto-fix P0 within round caps;
+beyond caps, stop `stopped:escalated`. End every run with a decision
+checklist: output paths, review result, max 2–3 A/B questions with a
+recommendation. No full-text dumps.
 
-## Output discipline
-
-Every run ends with a decision checklist: output paths, review result,
-at most 2-3 A/B questions with a recommendation. No full-text dumps.
-
-## Scripts
+## Pre-flight script gates (not work units)
 
 - `scripts/roadmap-check.mjs` — caps, stop lines, Blocked By presence.
 - `scripts/context-lint.mjs` — context length caps, stale archive leaks.
 
-Slash commands ship in `commands/` and install into `.agents/commands/`:
-`/incubate` `/align` `/sync-comments` `/qa` `/retro` `/radar`.
+Slash commands in `commands/`: `/incubate` `/align` `/sync-comments`
+`/qa` `/retro` `/radar`.
 
-## Product design workflow
+## Design-phase units
 
-A feature is a parent artifact (`feature_id`). Design-phase units:
-
-- `problem-frame` (Producer): is it long-running, where is the
-  human-bandwidth bottleneck, what decision does this feed.
-  One-shot or no-bottleneck closes `rejected` before design.
+- `problem-frame` (Producer): long-running? bottleneck? decision fed?
+  One-shot or no bottleneck closes `stopped:rejected` before design.
 - `competitor-check` (Sensor): verify prior art at origin before
-  borrowing; numbers checked, claims labeled. Someone built it,
-  do not rebuild it.
-- `design-review` (Evaluator): multi-model attack on the draft
-  design, isolated briefs, adjudicate divergences with named
-  evidence. Architecture rounds are not validation.
-- `unit-decompose` (Producer): parent artifact into atomic work
-  units with state machine, gates, legal terminal states.
-- `ladder-design` (Producer): capability rungs L2/L1/L0, same
-  discipline, different carrier; downgrade stated, never silent.
-- `blindrun-plan` (Evaluator): validation criteria before build;
-  data decides, not discussion rounds.
-
-Execution-phase units: `signal-triage` (radar hits: discard or
-charter), `prd-step` (incubate/align, each closes independently),
-`delta-sync` (comment sync outputs a change diff; scope change
-returns to align), `uat-qa` (acceptance against criteria),
-`retro-note` (Learner: outputs at least one executable rule
-update, else no report). Ready-for-Dev is the handoff gate to
-design freeze and coding plan. waiting_external always carries
-owner + wake_at.
+  borrowing; do not rebuild what already exists.
+- `design-review` (Evaluator): multi-model critique on the draft
+  design in isolated briefs; adjudicate with named evidence.
+- `unit-decompose` (Producer): split parent artifact into atomic units
+  with 4-state lifecycle, gates, and legal `stopped:<reason>` exits.
+- `ladder-design` (Producer): capability rungs (`Rung 2 / 1 / 0`);
+  downgrades stated, never silent.
+- `blindrun-plan` (Evaluator): validation criteria before build.

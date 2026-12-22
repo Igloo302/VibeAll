@@ -2,8 +2,6 @@
 
 Paste the **whole block** below (including the opening and closing comment markers) at the end of your project's root `AGENTS.md`. Do not alter the markers themselves; upgrades and removal rely on them.
 
-Before use, replace the angle-bracket placeholders: `<VAULT_PATH>` with your Obsidian vault absolute path (delete the writing lines if you do not use a vault).
-
 <!-- vibeall:route -->
 ## VibeAll Routing (controlled block; do not edit markers)
 
@@ -32,7 +30,6 @@ Diff size is a post-hoc check: if a fast pass crosses ~3 files or a red-line pat
 ### When it triggers
 
 - **coding**: the task changes code, adds a feature, fixes a bug, refactors, or touches build/dependencies/config. Read-only Q&A and explanations do not trigger.
-- **writing**: the task writes an article, note, report, or newsletter, or writes into an Obsidian vault. Rewriting one chat reply does not trigger.
 
 ### The three coding call sites
 
@@ -51,19 +48,6 @@ Diff size is a post-hoc check: if a fast pass crosses ~3 files or a red-line pat
    - If `missing` is non-empty, add the branch or explain why the state does not apply; remind the user to wire the `?vibe_state=loading|empty|error` debug switch (Web only).
 
 **Plan gate**: open it when triage says logic/UI/red-line, not merely when 3+ files are expected. Post an approval card and wait for "approve" before editing.
-
-### The three writing call sites
-
-1. **vault-index before drafting**:
-   `node .vibeall/core/scripts/vault-index.mjs --vault <VAULT_PATH> --topic "<keywords>"`
-   - Cite with the exact `[[wikilink names]]` returned; on `cold_start=true`, warn that material is thin.
-2. **prose-lint after drafting**:
-   `node .vibeall/core/scripts/prose-lint.mjs --file <draft path>` (add `--lang zh` for Chinese drafts)
-   - Handle clichés, structural anomalies, and unsourced data one by one; do not just delete words.
-3. **vault-lint before saving** (before writing/overwriting a vault note):
-   `node .vibeall/core/scripts/vault-lint.mjs --vault <VAULT_PATH> --file <target note>`
-   - Fix YAML issues and `links.broken`; preserve `unknown_fields_preserved`.
-   - Before writing/overwriting, show a **diff preview card** (file, backup, frontmatter, links, added/removed lines, preview); write only after confirmation.
 
 ### Q&A discipline (hard cap: 2 rounds)
 

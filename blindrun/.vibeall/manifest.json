@@ -2,7 +2,7 @@
   "name": "vibeall-blindrun",
   "version": "0.2.0",
   "stage": "blindrun-skeleton",
-  "description": "VibeAll blindrun: a manual drop-in .vibeall/ plus AGENTS.md route block. Two skills and seven zero-dependency deterministic scripts. Detects standalone vs middleware, then guards snapshot-before-change, delivery fallback, and the UI four-state gate.",
+  "description": "VibeAll blindrun: isolated coding evaluation sandbox with a manual drop-in .vibeall/ plus AGENTS.md route block. One coding skill and four zero-dependency deterministic scripts.",
   "node": ">=20",
   "mode_detection": {
     "script": "core/scripts/detect.mjs",
@@ -28,21 +28,6 @@
         "checkpoint.mjs",
         "verify.mjs",
         "state-gate.mjs"
-      ]
-    },
-    {
-      "name": "vibeall-blindrun-writing",
-      "path": "core/skills/writing/SKILL.md",
-      "triggers": [
-        "write article",
-        "write note",
-        "write report",
-        "write into Obsidian vault"
-      ],
-      "scripts": [
-        "vault-index.mjs",
-        "prose-lint.mjs",
-        "vault-lint.mjs"
       ]
     }
   ],
@@ -92,38 +77,6 @@
       "exit_codes": {
         "0": "four states covered and debug switch wired, or quiet skip when no UI file is present (skipped=true, not a pass)",
         "1": "missing state or debug switch",
-        "2": "script error"
-      }
-    },
-    {
-      "name": "vault-index.mjs",
-      "sha256": "5fde3c070f21405dbf9047794f0cb1f4eab8f6d8129cf2e8eb194631eaa5d79b",
-      "skill": "writing",
-      "usage": "--vault <path> --topic <keyword>",
-      "exit_codes": {
-        "0": "done (including cold_start)",
-        "2": "script error"
-      }
-    },
-    {
-      "name": "prose-lint.mjs",
-      "sha256": "242fd7bba668366b28b525ad4d9686775509b1ad1d28c55dc05ec893a8aa2da6",
-      "skill": "writing",
-      "usage": "--file <draft> [--lang en|zh] (default en)",
-      "exit_codes": {
-        "0": "clean",
-        "1": "issues found",
-        "2": "script error"
-      }
-    },
-    {
-      "name": "vault-lint.mjs",
-      "sha256": "44622c8c69cb744f6322b6b083ba448afade92b62eb528ee517236102d7cab60",
-      "skill": "writing",
-      "usage": "--vault <path> --file <note>",
-      "exit_codes": {
-        "0": "pass",
-        "1": "bad YAML or broken links",
         "2": "script error"
       }
     }

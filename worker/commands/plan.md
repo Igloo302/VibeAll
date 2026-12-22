@@ -11,7 +11,9 @@ Read-only planning step. Do not edit source files in this step.
    - 1-3 smoke items in plain language (how the user verifies)
    - Risks and open questions, at most 2 rounds of questions total
 3. For UI work, freeze Loading / Empty / Error / boundary states.
-4. Stop and wait for approval. No approval, no build.
+4. Stop and wait for approval. No approval, no build. If `build` or
+   `/review` later uncovers a plan/Spec defect, return here to revise
+   instead of patching around it in `build`.
 
 If a mature spec skill owns planning (middleware mode), inject the
 acceptance checklist and frozen states into its plan instead of

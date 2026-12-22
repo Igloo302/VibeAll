@@ -18,19 +18,26 @@
 //   job_status       string | null
 //
 // Dispatch status.json is authoritative for its job: legal terminal states are
-// done | rejected | inconclusive | superseded | rolled_back | escalated.
+// done | stopped:<reason> (rejected | inconclusive | superseded | rolled_back |
+// escalated) or bare reason aliases. Future-dated waiting entries carrying
+// waiting_for + next_check_date (YYYY-MM-DD) do not emit UNFINISHED_JOB;
+// zombie or overdue waiting entries do.
 // Exit codes: 0 signal emitted / 2 script error
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
-const TERMINAL_STATUSES = new Set([
-  'done',
+const STOPPED_REASONS = new Set([
   'rejected',
   'inconclusive',
   'superseded',
   'rolled_back',
   'escalated',
+]);
+
+const TERMINAL_STATUSES = new Set([
+  'done',
+  ...STOPPED_REASONS,
   // legacy state.json aliases kept for older projects
   'completed',
   'verified',
@@ -46,7 +53,8 @@ const HELP = `Usage:
   node scripts/session-check.mjs [--root <dir>] [--state <path>] [--project <id>] [--job-id <id>]
 
 Emits signal JSON only: PROJECT_SWITCH | UNFINISHED_JOB | OK.
-Terminal dispatch states: done | rejected | inconclusive | superseded | rolled_back | escalated.
+Terminal dispatch states: done | stopped:<reason> (rejected | inconclusive | superseded | rolled_back | escalated) | bare reason aliases.
+Waiting states with waiting_for + future next_check_date (YYYY-MM-DD) are deferred.
 Exit codes: 0 ok / 2 script error`;
 
 function parseArgs(argv) {
@@ -83,7 +91,57 @@ function strOrNull(v) {
 }
 
 function isTerminal(status) {
-  return TERMINAL_STATUSES.has(String(status || '').trim().toLowerCase());
+  const s = String(status || '').trim().toLowerCase();
+  if (TERMINAL_STATUSES.has(s)) return true;
+  if (s.startsWith('stopped:')) {
+    return STOPPED_REASONS.has(s.slice('stopped:'.length).trim());
+  }
+  return false;
+}
+
+function normalizeStatus(rawStatus, obj) {
+  const st = strOrNull(rawStatus);
+  if (!st) return null;
+  if (st.toLowerCase() === 'stopped' && obj && typeof obj === 'object') {
+    const reason = strOrNull(obj.reason ?? obj.stop_reason);
+    if (reason) return `stopped:${reason.toLowerCase()}`;
+  }
+  return st;
+}
+
+function waitingFieldsOf(v, fallback) {
+  const src = v && typeof v === 'object' ? v : null;
+  const fb = fallback && typeof fallback === 'object' ? fallback : null;
+  return {
+    waiting_for: (src && strOrNull(src.waiting_for ?? src.owner ?? src.wait_condition))
+      || (fb && strOrNull(fb.waiting_for ?? fb.owner ?? fb.wait_condition))
+      || null,
+    next_check_date: (src && strOrNull(src.next_check_date ?? src.wake_at))
+      || (fb && strOrNull(fb.next_check_date ?? fb.wake_at))
+      || null,
+  };
+}
+
+function isValidYmd(ymd) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || '').trim());
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (Number.isNaN(d.getTime())) return null;
+  const roundTrip = d.toISOString().slice(0, 10);
+  return roundTrip === `${m[1]}-${m[2]}-${m[3]}` ? roundTrip : null;
+}
+
+function isDeferredWaiting(entry) {
+  if (!entry || typeof entry !== 'object') return false;
+  if (String(entry.status || '').trim().toLowerCase() !== 'waiting') return false;
+  if (!strOrNull(entry.waiting_for)) return false;
+  const ymd = isValidYmd(entry.next_check_date);
+  if (!ymd) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return ymd > today;
 }
 
 function jobIdOf(v) {
@@ -93,25 +151,44 @@ function jobIdOf(v) {
 }
 
 function statusOf(v, fallback) {
-  if (v && typeof v === 'object') return strOrNull(v.status ?? v.outcome ?? v.terminal_state) || fallback;
+  if (v && typeof v === 'object') {
+    return normalizeStatus(v.status ?? v.outcome ?? v.terminal_state, v) || fallback;
+  }
   return fallback;
 }
 
 function collectStateJobRefs(state) {
   const refs = [];
-  const push = (id, status) => {
-    if (id) refs.push({ id, status: strOrNull(status) });
+  const push = (id, status, waiting) => {
+    if (id) {
+      refs.push({
+        id,
+        status: strOrNull(status),
+        waiting_for: waiting ? waiting.waiting_for : null,
+        next_check_date: waiting ? waiting.next_check_date : null,
+      });
+    }
   };
-  push(jobIdOf(state.unfinished_job), statusOf(state.unfinished_job, strOrNull(state.job_status) || 'unfinished'));
+  push(
+    jobIdOf(state.unfinished_job),
+    statusOf(state.unfinished_job, normalizeStatus(state.job_status, state) || 'unfinished'),
+    waitingFieldsOf(state.unfinished_job, state),
+  );
   // active_job may be a bare id/runtime object with no status of its own;
   // top-level job_status is the fallback and must be honored so a terminal
   // top-level status closes the job instead of leaving it UNFINISHED.
-  push(jobIdOf(state.active_job), statusOf(state.active_job, strOrNull(state.job_status) || 'active'));
-  push(strOrNull(state.job_id), strOrNull(state.job_status));
-  push(strOrNull(state.dispatch_job_id), strOrNull(state.dispatch_status));
-  push(strOrNull(state.current_job_id), strOrNull(state.current_job_status));
+  push(
+    jobIdOf(state.active_job),
+    statusOf(state.active_job, normalizeStatus(state.job_status, state) || 'active'),
+    waitingFieldsOf(state.active_job, state),
+  );
+  push(strOrNull(state.job_id), normalizeStatus(state.job_status, state), waitingFieldsOf(state));
+  push(strOrNull(state.dispatch_job_id), strOrNull(state.dispatch_status), null);
+  push(strOrNull(state.current_job_id), strOrNull(state.current_job_status), null);
   if (Array.isArray(state.jobs)) {
-    for (const job of state.jobs) push(jobIdOf(job), statusOf(job, null));
+    for (const job of state.jobs) {
+      push(jobIdOf(job), statusOf(job, null), waitingFieldsOf(job));
+    }
   }
   return refs;
 }
@@ -119,53 +196,65 @@ function collectStateJobRefs(state) {
 function findUnfinishedJob(state) {
   if (state.unfinished_job) {
     if (typeof state.unfinished_job === 'string' && state.unfinished_job.trim()) {
-      const st = strOrNull(state.job_status) || 'unfinished';
-      if (!isTerminal(st)) return { id: state.unfinished_job.trim(), status: st };
+      const st = normalizeStatus(state.job_status, state) || 'unfinished';
+      const entry = { id: state.unfinished_job.trim(), status: st, ...waitingFieldsOf(state) };
+      if (!isTerminal(st) && !isDeferredWaiting(entry)) return { id: entry.id, status: st };
     }
     if (typeof state.unfinished_job === 'object') {
       // Same fallback as active_job and collectStateJobRefs: an unfinished_job
       // object with no status of its own inherits top-level job_status, so a
       // terminal status closes the job instead of leaving it UNFINISHED.
-      const st = strOrNull(state.unfinished_job.status) || strOrNull(state.job_status) || 'unfinished';
-      if (!isTerminal(st)) {
-        return {
-          id: strOrNull(state.unfinished_job.id ?? state.unfinished_job.job_id),
-          status: st,
-        };
+      const st = normalizeStatus(state.unfinished_job.status, state.unfinished_job)
+        || normalizeStatus(state.job_status, state)
+        || 'unfinished';
+      const entry = {
+        id: strOrNull(state.unfinished_job.id ?? state.unfinished_job.job_id),
+        status: st,
+        ...waitingFieldsOf(state.unfinished_job, state),
+      };
+      if (!isTerminal(st) && !isDeferredWaiting(entry)) {
+        return { id: entry.id, status: st };
       }
     }
   }
 
   if (state.active_job) {
     if (typeof state.active_job === 'string' && state.active_job.trim()) {
-      const st = strOrNull(state.job_status) || 'active';
-      if (!isTerminal(st)) return { id: state.active_job.trim(), status: st };
+      const st = normalizeStatus(state.job_status, state) || 'active';
+      const entry = { id: state.active_job.trim(), status: st, ...waitingFieldsOf(state) };
+      if (!isTerminal(st) && !isDeferredWaiting(entry)) return { id: entry.id, status: st };
     } else if (typeof state.active_job === 'object') {
-      const st = strOrNull(state.active_job.status) || strOrNull(state.job_status) || 'active';
-      if (!isTerminal(st)) {
-        return {
-          id: strOrNull(state.active_job.id ?? state.active_job.job_id),
-          status: st,
-        };
+      const st = normalizeStatus(state.active_job.status, state.active_job)
+        || normalizeStatus(state.job_status, state)
+        || 'active';
+      const entry = {
+        id: strOrNull(state.active_job.id ?? state.active_job.job_id),
+        status: st,
+        ...waitingFieldsOf(state.active_job, state),
+      };
+      if (!isTerminal(st) && !isDeferredWaiting(entry)) {
+        return { id: entry.id, status: st };
       }
     }
   }
 
   const topJobId = strOrNull(state.job_id);
-  const topJobStatus = strOrNull(state.job_status);
-  if (topJobId && topJobStatus && !isTerminal(topJobStatus)) {
-    return { id: topJobId, status: topJobStatus };
+  const topJobStatus = normalizeStatus(state.job_status, state);
+  if (topJobId && topJobStatus) {
+    const entry = { id: topJobId, status: topJobStatus, ...waitingFieldsOf(state) };
+    if (!isTerminal(topJobStatus) && !isDeferredWaiting(entry)) {
+      return { id: topJobId, status: topJobStatus };
+    }
   }
 
   if (Array.isArray(state.jobs)) {
     for (const job of state.jobs) {
       if (!job || typeof job !== 'object') continue;
-      const st = strOrNull(job.status);
-      if (st && !isTerminal(st)) {
-        return {
-          id: strOrNull(job.id ?? job.job_id),
-          status: st,
-        };
+      const st = normalizeStatus(job.status, job);
+      if (!st) continue;
+      const entry = { id: strOrNull(job.id ?? job.job_id), status: st, ...waitingFieldsOf(job) };
+      if (!isTerminal(st) && !isDeferredWaiting(entry)) {
+        return { id: entry.id, status: st };
       }
     }
   }
@@ -181,7 +270,8 @@ async function readDispatchStatus(root, jobId) {
     if (!parsed || typeof parsed !== 'object') return null;
     return {
       id: strOrNull(parsed.unit_id) || strOrNull(parsed.job_id) || jobId,
-      status: strOrNull(parsed.status ?? parsed.outcome ?? parsed.terminal_state) || 'dispatched',
+      status: normalizeStatus(parsed.status ?? parsed.outcome ?? parsed.terminal_state, parsed) || 'dispatched',
+      ...waitingFieldsOf(parsed),
     };
   } catch (err) {
     if (err && err.code === 'ENOENT') return null;
@@ -247,10 +337,15 @@ async function main() {
   const stateRefs = state && typeof state === 'object' ? collectStateJobRefs(state) : [];
   let refs;
   if (explicitId) {
-    refs = [{ id: explicitId, status: explicitDispatch ? explicitDispatch.status : null }];
+    refs = [{
+      id: explicitId,
+      status: explicitDispatch ? explicitDispatch.status : null,
+      waiting_for: explicitDispatch ? explicitDispatch.waiting_for : null,
+      next_check_date: explicitDispatch ? explicitDispatch.next_check_date : null,
+    }];
     for (const ref of stateRefs) if (ref.id === explicitId) refs.push(ref);
   } else {
-    refs = [...stateRefs, ...dispatchStatuses.map((d) => ({ id: d.id, status: d.status }))];
+    refs = [...stateRefs, ...dispatchStatuses];
   }
 
   const seen = new Set();
@@ -259,8 +354,9 @@ async function main() {
     if (!ref.id || seen.has(ref.id)) continue;
     seen.add(ref.id);
     const dispatch = dispatchById.get(ref.id);
-    const status = dispatch ? dispatch.status : ref.status;
-    if (!status || isTerminal(status)) continue;
+    const effective = dispatch || ref;
+    const status = effective.status;
+    if (!status || isTerminal(status) || isDeferredWaiting(effective)) continue;
     unfinished = { id: ref.id, status };
     break;
   }
@@ -269,11 +365,12 @@ async function main() {
     unfinished = findUnfinishedJob(state);
     if (unfinished && dispatchById.has(unfinished.id)) {
       const dispatch = dispatchById.get(unfinished.id);
-      if (isTerminal(dispatch.status)) unfinished = null;
+      if (isTerminal(dispatch.status) || isDeferredWaiting(dispatch)) unfinished = null;
     }
   }
-  if (!unfinished && explicitId && explicitDispatch && !isTerminal(explicitDispatch.status)) {
-    unfinished = explicitDispatch;
+  if (!unfinished && explicitId && explicitDispatch
+    && !isTerminal(explicitDispatch.status) && !isDeferredWaiting(explicitDispatch)) {
+    unfinished = { id: explicitDispatch.id, status: explicitDispatch.status };
   }
 
   const expectedProject = state && typeof state === 'object'

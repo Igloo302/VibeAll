@@ -31,7 +31,7 @@ Load when dispatching, reviewing, or merging. Each rule exists because a real ru
   edition or global config, tell the user a fresh session is needed
   for it to take effect; never assume the running session picked it up.
 - **Session judgment**: context is judged as asset or noise for the
-  next step. Continuous small steps stay; task switch or 2-3 failed
+  next step. Continuous small steps stay; task switch or 2 failed
   rounds means persist to files and restart clean; heavy reading,
   parallelism, or independent review goes to isolated workers. The
   user main session is the exception: it stays continuous by default.
@@ -54,13 +54,18 @@ Load when dispatching, reviewing, or merging. Each rule exists because a real ru
   state. Unclosed jobs are open jobs.
 
 - **Circuit breakers everywhere**: every Producer-Evaluator loop
-  carries max_attempts (default 2-3); beyond it the unit closes
-  `escalated` to the human, never loops burning tokens. A spec
+  carries `max_attempts` (default **2**); beyond it the unit closes
+  `stopped:escalated` to the human, never loops burning tokens. A spec
   defect found during build returns to plan, not patched in build.
-- **Honest terminal states**: rejected, inconclusive, superseded,
-  rolled_back, escalated are legal closes. Evidence-insufficient
-  research closes inconclusive; never fabricate a conclusion to
-  close done.
+- **Script gates self-heal inside the worker**: workers run `lint`,
+  `check`, and `verify` gates internally and self-repair failures
+  within the 2-attempt cap before reporting back; never pass raw
+  formatting errors to the user.
+- **Honest terminal states**: `stopped:rejected`,
+  `stopped:inconclusive`, `stopped:superseded`,
+  `stopped:rolled_back`, and `stopped:escalated` are legal closes.
+  Evidence-insufficient research closes `stopped:inconclusive`; never
+  fabricate a conclusion to close `done`.
 
 - **Dispatch messages stay minimal**: approval, worktree/branch,
   build model, blind-review requirement, callback format. Rules

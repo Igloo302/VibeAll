@@ -1,6 +1,6 @@
-# /ops-change — Planned change with rollback
+# /ops-change — Planned change with rollback (`T2/T3`)
 
-1. State: target, current state, backup taken, rollback path,
-   verification step. Risky changes wait for approval.
-2. Execute, verify the service answers, write docs back.
-3. Report: what changed, verification evidence, rollback if needed.
+1. Confirm backup (usability-checked) and rollback steps are written. Small reversible `T2` changes broadcast notice and execute immediately by default; risky `T3` changes wait for human approval.
+2. Execute and verify post-change state. Trigger rollback only after confirming a real failure (rule out transient network jitter or verification timeout).
+3. **Rollback failure = hard stop:** close `stopped:escalated` immediately and hand over to the human — forbid consecutive ad-hoc repair attempts.
+4. Regardless of outcome (success, partial failure, or post-rollback), always produce a doc write-back draft.

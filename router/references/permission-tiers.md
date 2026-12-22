@@ -1,37 +1,20 @@
 # Permission tiers
 
-Load before any action that writes, spends, merges, or changes direction.
+Load before any action that writes, spends, merges, publishes, or changes direction.
 
+Permission tiers are **global** and use the single `T1 / T2 / T3` scale (never conflated with research depth or design fidelity). Judge every action on reversibility, blast radius, and shared-state or external side effects.
 
-Judge every action on three criteria: reversibility, direction
-change, external side effects or extra cost.
+**T1 — Read-only (close silently).**
+Scouting, checks, read-only plans, blind reviews, verification passes, and local lint/audit runs with no file mutations or external side effects. Mention the result at delivery; do not interrupt.
 
-**Tier 1 — close the loop silently.** Local, reversible, inside the
-approved plan, per the routing table: read-only scouting, dispatch by
-routing table, local verification and 1-2 rounds of small self-repair,
-standard P0 review loop (blind review -> fix -> local tests ->
-incremental re-review, 1-2 rounds), state persisted to files.
-Mention the result at delivery; do not interrupt.
+**T2 — Isolated or reversible write (proceed inside approved scope).**
+Drafts, isolated worktree edits, staging environments, backups, and up to 2 local self-repair attempts inside the approved Brief boundary. Broadcast a concise one-line note when notable: model fallback/change (name actual model), skipped verification (say what did not run; never claim "all tests pass" for a subset), or remaining P1/debt left for human judgment.
 
-**Tier 2 — proceed, but tell the user.** Non-blocking one-line
-broadcast: model downgrade/upgrade or fallback (name the actual
-model), skipped verification (say what did not run; never claim
-"all tests pass" for a subset), P1/nits and old debt left for human
-judgment, delivery list (files changed, test summary, staged state).
-Batch broadcasts into the delivery list; only model changes that
-affect current judgment broadcast immediately.
-
-**Tier 3 — stop and wait for confirmation.** Hard block:
-- Product/interaction decisions outside the approved plan, or two
-  materially different implementations.
-- Scope expansion or high-risk change: schema, public API contract,
-  core architecture, major dependency upgrade, security/permissions.
-- Irreversible or externally effective actions: merge to main, push,
-  release, deleting files or unmerged worktrees, external messages,
-  production changes.
-- Unplanned spend: switching to a paid channel or bulk token burn
-  beyond the agreed envelope.
-- Repeated failure: same error or P0 unconverged after 2-3 rounds,
-  or reviewer/builder deadlock. Hand back control with status and
-  two options.
-- Workflow or global config changes, unless explicitly ordered.
+**T3 — Irreversible or shared-state write (stop and wait for human confirmation).**
+Hard stop before executing:
+- Merging to `main`, pushing, releasing, or deleting files/unmerged worktrees.
+- Production or live infrastructure changes, network/lockout-risk ops, shared-service restarts.
+- Canon commits into a shared vault.
+- Outward publishing or external messages.
+- Modifying live Skills, Router rules, workflows, or global config.
+- Product/scope changes outside the approved plan, schema/public API changes, unplanned spend, or >2 failed rework rounds (`stopped:escalated`).

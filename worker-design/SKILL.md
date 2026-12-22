@@ -9,19 +9,34 @@ Design is judged by eyes, not descriptions. Sample a direction first,
 get it approved, then produce the set. Never deliver a full set in an
 unapproved direction.
 
-## Design Gate
+## Design Gate (fidelity triage gate, not a long unit)
 
-- **L0** copy/spacing tweak: direct edit, before/after check.
-- **L1** single screen/flow change: freeze four states first
-  (Loading / Empty / Error / boundary), one direction sample.
-- **L2** new surface or design-system change: 2-3 direction samples,
-  user picks, then build the set in the picked direction only.
+`/design-gate` classifies fidelity (`L0 / L1 / L2` is design-only)
+so concept exploration stays light and only delivery freezes all four
+states:
 
-## Four-state freeze
+| Fidelity | Required script gate | Four-state freeze | Next step |
+| :--- | :--- | :--- | :--- |
+| **L0** (Concept exploration) | None (main-path coherence only) | Exempt | Direction pick only |
+| **L1** (Core proposal) | `copy-lint` | Main state + Empty / Error only | Alignment review |
+| **L2** (Delivery freeze) | `state-coverage` + `copy-lint` | Mandatory full 4-state freeze | Handoff pack |
 
-Every screen spec states Loading, Empty, Error, and boundary
-(long text, zero items, offline, permission denied) before visuals.
-A state not designed is a state that ships broken.
+## Process checkpoints
+
+1. **Pick before critique:** after `/sample` outputs directions, the
+   user selects **one** direction before `/critique` runs (avoid
+   critiquing discarded drafts).
+2. **Isolated `/critique` cap:** run `/critique` in a fresh context
+   without the designer's rationale, max **2 rounds**, returning only
+   `Approve / Revise / Escalate to human`.
+3. **L2 handoff pack (close-out):** after `L2` passes, bundle frozen
+   four states, final copy, and asset refs into one handoff pack for
+   `coding` / `pm` (no separate slash command needed).
+
+## Four-state freeze (L2 mandatory; L1 main + Empty/Error)
+
+Full four-state freeze covers Loading, Empty, Error, and boundary
+(long text, zero items, offline, permission denied). `L0` is exempt.
 
 ## Typography and hierarchy
 
@@ -29,8 +44,7 @@ A state not designed is a state that ships broken.
   evidence demoted and grouped, landing line closes.
 - Equal-weight parallel lists are a failure mode. Every page/screen
   gets its own layout; same template repeated is repetition.
-- Leave imagination space: do not fill the design. Density serves the
-  viewpoint, not the canvas.
+- Leave imagination space: density serves the viewpoint, not canvas.
 - Plain standard language; no jargon compounds in user-facing copy.
 
 ## Delivery checks
@@ -42,7 +56,7 @@ A state not designed is a state that ships broken.
 - Export at destination size and verify there, not at authoring size.
 - Numbers reconcile: totals sum, labels match, no empty pages.
 
-## Scripts
+## Scripts (deterministic gates, not work units)
 
 - `scripts/state-coverage.mjs` — four-state presence in screen specs.
 - `scripts/copy-lint.mjs` — jargon compounds and overlong lines in copy.

@@ -143,12 +143,12 @@ Four red lines hold in both modes: snapshot before change and pause on high risk
 
 ## 72-hour blindrun (`blindrun/`)
 
-`blindrun/` is the manual drop-in observation rig: copy `.vibeall/` into a project, paste one route block into `AGENTS.md`, then watch whether the agent triggers the deterministic scripts **by itself** at the right moments. No installer, no project restructuring.
+`blindrun/` is the isolated coding evaluation sandbox (manual drop-in observation rig): copy `.vibeall/` into a project, paste one route block into `AGENTS.md`, then watch whether the agent triggers the deterministic scripts **by itself** at the right moments. Writing lives independently in `worker-writing/`.
 
-- Two skills, seven zero-dependency Node 20+ scripts: mode detection; snapshot before change; delivery fallback; four-state gate; plus three writing scripts (retrieve, lint, save-check).
+- One coding skill, four zero-dependency Node 20+ scripts: mode detection, snapshot before change, delivery fallback, and four-state gate.
 - Checkpoint degrades by environment: git ref marker → file copy → host-rewind record only.
 - `state-gate` quietly skips non-UI input and says so; a skip is never reported as a pass.
-- 5 blindrun tasks and 4 criteria; installation and the full script reference are in [`blindrun/README.md`](./blindrun/README.md).
+- 3 coding blindrun tasks and 4 criteria; installation and the full script reference are in [`blindrun/README.md`](./blindrun/README.md).
 
 ## Recommended combos
 
@@ -167,7 +167,7 @@ Intermediate users who can install a skill, read a rough diff, or at least eyeba
 - `worker-writing/` — writing edition with its three vault/prose scripts (`prose-lint`, `vault-index`, `vault-lint`).
 - `worker-pm/` — PM worker edition: roadmap, spike, blind review.
 - `worker-design/` — design worker edition: gate, four states, hierarchy.
-- `blindrun/` — copyable `.vibeall/` distribution, route block, seven scripts, blindrun protocol.
+- `blindrun/` — isolated coding evaluation sandbox: copyable `.vibeall/` distribution, route block, four scripts, observation protocol.
 - `docs/` — long-form methodology notes: `vibe-coding.md`, `model-routing.md`, `vibe-pm.md`.
 - `prompts/` — prompt suites for project setup and Vibe PM.
 
