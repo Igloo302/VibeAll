@@ -166,7 +166,7 @@ Intermediate users who can install a skill, read a rough diff, or at least eyeba
 - `worker-design/` — design worker edition: gate, four states, hierarchy.
 - `blindrun/` — copyable `.vibeall/` distribution, route block, seven scripts, blindrun protocol.
 - `docs/` — long-form methodology notes (Chinese, legacy): `vibe-coding.md`, `model-routing.md`, `vibe-pm.md`.
-- `prompts/` — prompt suites for project setup and Vibe PM (Chinese, legacy).
+- `prompts/` — prompt suites for project setup and Vibe PM.
 
 ## When not to use it
 
