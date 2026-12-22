@@ -127,3 +127,23 @@ suffices. If a candidate domain fails question zero, reject it
 before the six-question sieve. Every VibeAll mechanism (spec,
 checkpoint, blind review, index backfill, review loop) exists
 because there is a next round.
+
+## Architecture principles (2026-12-22)
+
+**Worker is the product, router is the enhancement layer.** Users
+come in three shapes: PA only (router provisions worker), coding
+tool only (worker standalone, the largest audience), or both
+uncoordinated. Every discipline must first pass "does this hold
+when the worker is used alone"; only then does it enter the
+worker. Router adds dispatch, verification, and cross-domain
+scheduling on top. Discipline that lives only in the router
+abandons the standalone majority.
+
+**VibeAll pairs with an Agent Board MCP channel.** VibeAll owns
+discipline (work units, brief contract, gates, close-out); the
+board owns transport (registry, dispatch queue, state
+normalization, approval tray, audit). Router dispatches Brief v2
+units over MCP, workers return state and receipts, Tier 3
+decisions land in the pending tray, waiting_external owner/wake
+is board-native. The board is the L2 pipeline carrier, never a
+hard dependency: L0/L1 users run without it.
