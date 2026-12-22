@@ -35,6 +35,8 @@ const PROVISIONAL_RE = /\[provisional\]/i;
 const RULE_START_RE = /^(?:\d+\. \*\*|- \*\*)/;
 // Wrapped rules continue with prose lines. A sibling bullet, heading, table
 // row, blockquote or code fence starts new content and ends the current rule.
+// A blank line is a paragraph break inside a wrapped rule, not a rule end:
+// the evidence/[provisional] marker may sit on the next paragraph's line.
 const NEW_BLOCK_RE = /^[ \t]*(?:#{1,6}[ \t]|[-*+][ \t]|\d+[.)][ \t]|\||>|```)/;
 const rules = [];
 let currentRule = null;
@@ -42,7 +44,9 @@ for (const line of body.split('\n')) {
   if (RULE_START_RE.test(line)) {
     if (currentRule) rules.push(currentRule);
     currentRule = line;
-  } else if (currentRule && line.trim() && !NEW_BLOCK_RE.test(line)) {
+  } else if (currentRule && !line.trim()) {
+    continue;
+  } else if (currentRule && !NEW_BLOCK_RE.test(line)) {
     currentRule += '\n' + line;
   } else if (currentRule) {
     rules.push(currentRule);

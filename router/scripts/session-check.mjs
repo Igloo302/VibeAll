@@ -123,7 +123,10 @@ function findUnfinishedJob(state) {
       if (!isTerminal(st)) return { id: state.unfinished_job.trim(), status: st };
     }
     if (typeof state.unfinished_job === 'object') {
-      const st = strOrNull(state.unfinished_job.status) || 'unfinished';
+      // Same fallback as active_job and collectStateJobRefs: an unfinished_job
+      // object with no status of its own inherits top-level job_status, so a
+      // terminal status closes the job instead of leaving it UNFINISHED.
+      const st = strOrNull(state.unfinished_job.status) || strOrNull(state.job_status) || 'unfinished';
       if (!isTerminal(st)) {
         return {
           id: strOrNull(state.unfinished_job.id ?? state.unfinished_job.job_id),
