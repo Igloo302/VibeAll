@@ -8,7 +8,11 @@ Worker edition: `vibeall-worker-vibe`.
   `/draft-skill` (`T2` lean draft), `/blindrun` (`T1` fresh isolated
   context with zero drafting history; 1–2 holdout cases; attribute
   failures before editing), ratchet fix (`T2`, max 3 rounds else
-  revert), `promote-skill` (`T3`).
+  revert), `/tune` (`T1` friction-log proposal; `T3` apply after
+  check-off), `promote-skill` (`T3`).
+- When `notes/friction-log.md` reaches threshold, Router only nudges
+  to dispatch `/tune` — never paste the full friction log into main
+  chat context.
 - `T3` production rule: modifying an existing live Skill or Router
   rule requires prior-version backup, passing blindrun, and human
   approval before overwriting.

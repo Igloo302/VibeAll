@@ -85,7 +85,7 @@ drafting, and blind evaluation as one unit. Dispatch bounded units:
 - `scripts/static-scan.mjs`, `scripts/trigger-probe.mjs`,
   `scripts/replay-check.mjs` — L0–L2 evaluation gates.
 
-Slash commands in `commands/`: `/elicit` `/sieve` `/draft-skill` `/blindrun`.
+Slash commands in `commands/`: `/elicit` `/sieve` `/draft-skill` `/blindrun` `/tune`.
 
 ## Rules every produced skill obeys
 
@@ -99,3 +99,31 @@ Slash commands in `commands/`: `/elicit` `/sieve` `/draft-skill` `/blindrun`.
 - **Workflow and review, not detail**: wrap mature tools in gates.
 - **Worker standalone first**: discipline holds without a router;
   offer router pairing once during elicitation, never force it.
+
+### `/tune` — Friction log triage & rule evolution (`T1` propose, `T3` apply after confirmation)
+
+**Input & boundary:** Read `notes/friction-log.md` (`date | domain | [habit/incident] | what happened | suggested rule`) and target `SKILL.md` files. **Never modify any Skill or Router rule without human confirmation.**
+
+**1. Dedupe & filter**
+- If the log is empty or no item meets threshold, reply "No adjustment needed" and close `done`.
+- Group and dedupe by `target file + similar friction`, counting hits and dates; propose only for **>=3 repeated habits** or **>=1 real incident**; keep the rest in the watch pool.
+- Check whether old entries are already covered by current rules; mark covered items for archive.
+
+**2. Separate good habits from bad habits (inspect actual behavior, not just the tag)**
+- **Good habit -> demote/delete:** redundant checks repeatedly skipped in `T1`/low-risk tasks, or stable splitting granularity, question timing, and format preferences; move into a "Default habits" section or trim redundant steps.
+- **Bad habit -> never weaken red lines:** skipping `T3` confirmation, backup usability checks, blind-review isolation, or primary-source verification under time pressure; **refuse to relax/delete red lines** — propose "automation to reduce friction" (e.g., move into a silent script) or keep as-is and flag the risk.
+- **Real incident -> add:** failure occurred even after passing gates, or an exit/circuit-breaker was missing; draft 1 executable rule (citing incident date) and note whether to add 1 `/blindrun` test case.
+
+**3. Enforce line budgets**
+- Reference budgets: **Router <= 150 lines (target ~110), single Worker <= 150 lines** (`scripts/skill-lint.mjs`); preference edits touch only "Default habits", never polluting "Red lines".
+- If an addition exceeds budget, pair it in the same proposal with a trim (merge old line / delete redundancy / sink into script); if none fits, flag the overrun reason explicitly for human judgment.
+
+**4. Proposal output (fit on 1 page for single-pass check-off)**
+- Top summary line: `Added +X lines / Removed -Y lines / Net ±Z lines`.
+- Numbered items: `[#N] target file | action (add/demote/delete/automate) | class (good-habit/bad-habit/incident) | basis (count/dates)`, minimal diff (`before -> after`), and line delta (`old -> new / budget`).
+- Footer two lines: `Watch pool (<3 hits, untouched)` and `Blocked bad habits (red lines unchanged)`.
+
+**5. Confirmation & close-out**
+- Stop after outputting the proposal and wait for per-item decisions (accept / drop / rewrite); callback summary `<= 200` words, full diff saved on disk with path (may show inline if `<= 1` page).
+- Only after human confirmation (`T3`): apply selected diffs with a git commit (for rollback) -> move adjudicated (accepted or dropped) log lines to `notes/friction-archive.md`, leaving sub-threshold watch items in `notes/friction-log.md`.
+- If an applied change triggers new friction **2 consecutive times** afterward, prioritize proposing its rollback in the next `/tune`.
