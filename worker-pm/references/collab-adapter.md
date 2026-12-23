@@ -36,7 +36,7 @@ Verify flags against the installed CLI on first connect and write the verified f
 
 ## Permission tiers (cloud)
 
-Load `router/references/permission-tiers.md` with this file. **T1** (`/radar`, `/qa`, read-only patrol): use only **read** templates above — no cloud writes. **T2**: local `drafts/` and `context/` edits only (no vendor write templates). **T3**: every cloud write template above (Spike/pool row create or update, defect sync, doc publish, status push, comments reply, tasks) — stop for human confirmation before executing; checklist approval alone is not sufficient.
+Load `router/references/permission-tiers.md` with this file. **T1** (`/radar`, read-only patrol, `/qa` verification pass): use only **read** templates above — no cloud writes. **T2**: local `drafts/` and `context/` edits only (no vendor write templates). **T3**: every cloud write template above (Spike/pool row create or update, defect sync, doc publish, status push, comments reply, tasks) — stop for human confirmation before executing; checklist approval alone is not sufficient.
 
 ## Final publish (`/incubate`, `T3`)
 
@@ -48,10 +48,10 @@ After a human confirms a finalized draft (not for Spike-only validation cards):
 
 Intermediate naming: `drafts/<type>-<english-short-name>-YYYY-MM-DD.<ext>`; delete `*.feishu.md` / `*.json` conversion scraps after use.
 
-## Status push (after `/align` confirmation)
+## Status push (`T3`, after `/align` confirmation)
 
 - Push cloud status only after the one human confirmation in `/align`: update status cells, publish finalized `drafts/` docs, write back only the cloud link in `roadmap-now.md`, move local draft to `archive/`.
-- After `/qa`, sync defects to the cloud Bug table; no local second board.
+- After `/qa`, sync defects to the cloud Bug table (`T3` human confirm before write template); no local second board.
 - A failed push stops and reports `stopped:escalated` with the failed command and record ID; never silently retry or duplicate a board.
 
 ## Failure modes

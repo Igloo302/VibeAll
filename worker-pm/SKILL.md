@@ -17,17 +17,17 @@ dispatch one bounded unit at a time:
 - **`/radar` (`T1`, `signal-triage`):** every hit must receive one of
   **3 dispositions** — discard / park (stage) / promote to `/incubate`
   (no report-only dead ends).
-- **`/incubate`, `/align` (`T1/T2`, `prd-step`):** each closes
+- **`/incubate`, `/align` (`T1/T2` local, `T3` cloud, `prd-step`):** each closes
   independently; `/align` exits through the **Ready-for-Dev freeze
   gate** (scope, acceptance criteria, and dependencies locked before
   handing off to design/coding).
-- **`/sync-comments` (`T1/T2`, `delta-sync`):** classify pulled
+- **`/sync-comments` (`T1` fetch, `T2` local, `T3` cloud reply/task, `delta-sync`):** classify pulled
   comments into **3 buckets** — no scope change (absorb directly) /
   scope-only change (return to `/align`) / conflict or premise or
   schedule overturn (never absorb; escalate to human).
-- **`/qa` (`T1`, `uat-qa`):** verify shipped behavior independently
+- **`/qa` (`T1` verify, `T2` local checklist, `T3` defect cloud sync, `uat-qa`):** verify shipped behavior independently
   against **Ready-for-Dev** acceptance criteria.
-- **`/retro` (`T1`, `retro-note`):** must output **at least 1
+- **`/retro` (`T1` read/compare, `T2` local context/gotcha, `retro-note`):** must output **at least 1
   executable rule update** (file a gotcha for `vibe` or add a check
   to `context-lint`), otherwise emit no empty report.
 
@@ -39,13 +39,15 @@ who/condition + `next_check_date` (`YYYY-MM-DD`), swept weekly.
 - `context/product-bible.md` — positioning, users, metrics, glossary (<150 lines)
 - `context/roadmap-now.md` — Now <= 3, Next <= 5, explicit not-doing list
 - `context/decisions.md` — ADRs (Active/Superseded) + review checklist
-- `drafts/` local first drafts; publish to cloud, then archive local
+- `drafts/` **T2** local first drafts; **T3** publish to cloud via `collab-adapter.md`, then archive local
 - `archive/` history, not read by default
 
 Local files hold goals and decisions; the cloud platform holds document
 bodies, status, and defects. Never maintain two boards.
 
 All collaboration CLI templates live in `references/collab-adapter.md`.
+
+**Permission rule (global):** **T1** read-only (incl. cloud list/fetch); **T2** local `drafts/` and `context/` edits; **T3** every cloud write/publish (see `collab-adapter.md` permission section and `router/references/permission-tiers.md`).
 
 ## `decisions.md` bloat guard
 

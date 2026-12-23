@@ -1,4 +1,4 @@
-# /retro — Launch retrospective (`T1`, `retro-note`)
+# /retro — Launch retrospective (`T1` read/compare, `T2` local `context/` + gotcha, `retro-note`)
 
 1. Compare outcomes against the assumptions recorded in `roadmap-now`.
 2. Mark overturned ADRs `Superseded`; never silently edit history.
