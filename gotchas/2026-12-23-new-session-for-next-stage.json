@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-23-new-session-for-next-stage",
+  "date": "2026-12-23",
+  "domain": "router",
+  "scene": "Research finished in one session; implementation dispatched as a brand-new session, conclusions re-fed from scratch.",
+  "root_cause": "Router treated the next stage as a new task instead of a continuation.",
+  "rule": "Same job next stage (research to implement, plan to build) continues in the original session via queue. Open new only for unrelated tasks, model switch, stuck session, or polluted context.",
+  "evidence": "paihuo dispatch 2026-12-23, owner correction same night",
+  "status": "active",
+  "replay": "Dispatch a two-stage job; check stage two reuses the stage-one session."
+}

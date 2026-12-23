@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-23-stop-at-verification",
+  "date": "2026-12-23",
+  "domain": "coding",
+  "scene": "Agent verified a minimal path works, then stopped and waited for confirmation instead of finishing the full implementation.",
+  "root_cause": "Minimal verification treated as the deliverable endpoint.",
+  "rule": "Once verification passes, build the full thing in the same run. Stop only at Tier 3 gates (spend, external send, irreversible), never at proof-of-concept.",
+  "evidence": "paihuo issues 2026-12-23, owner correction: verify then immediately do full",
+  "status": "active",
+  "replay": "Give a verify-then-build task; check one run delivers both."
+}
