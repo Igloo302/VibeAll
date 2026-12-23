@@ -36,13 +36,13 @@ Verify flags against the installed CLI on first connect and write the verified f
 
 ## Permission tiers (cloud)
 
-Load `router/references/permission-tiers.md` with this file. **T1** (`/radar`, `/qa`, read-only patrol): use only **read** templates above — no cloud writes. **T2**: local `drafts/` and `context/` edits; optional Spike row writes only after the unit’s decision checklist is approved (still reversible). **T3**: finalized doc publish, status push after `/align` human confirmation, defect sync that changes shared boards, and any external message — stop for human confirmation before running write templates.
+Load `router/references/permission-tiers.md` with this file. **T1** (`/radar`, `/qa`, read-only patrol): use only **read** templates above — no cloud writes. **T2**: local `drafts/` and `context/` edits only (no vendor write templates). **T3**: every cloud write template above (Spike/pool row create or update, defect sync, doc publish, status push, comments reply, tasks) — stop for human confirmation before executing; checklist approval alone is not sufficient.
 
 ## Final publish (`/incubate`, `T3`)
 
 After a human confirms a finalized draft (not for Spike-only validation cards):
 
-1. **Title** — PRD: `<feature/module name> PRD` (no `v0.x`, no date slug); research: `[Competitor research|Technical research|User research|Industry research] <topic> (YYYY.MM)`.
+1. **Title** — PRD / `prd-` draft: `<feature/module name> PRD` (no `v0.x`, no date slug); `prd-patch-`: `<feature/module name> PRD patch`; `proto-`: `Prototype: <short name>`; research / `research-`: `[Competitor research|Technical research|User research|Industry research] <topic> (YYYY.MM)`.
 2. **Push** — run the **Publish finalized doc** template; record only the returned cloud link.
 3. **Archive** — move the local draft from `drafts/` to `archive/`; write back **only** the cloud link in `context/roadmap-now.md` (never edit body text in two places).
 

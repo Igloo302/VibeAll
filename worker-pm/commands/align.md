@@ -1,4 +1,4 @@
-# /align — Roadmap reprioritization + Ready-for-Dev freeze (`T1/T2`, `prd-step`)
+# /align — Roadmap reprioritization + Ready-for-Dev freeze (`T1/T2` local, `T3` cloud, `prd-step`)
 
 1. Pull pool, spikes, bugs, dev progress via `references/collab-adapter.md` only (no inline vendor CLI).
 2. Enforce `Now <= 3 / Next <= 5`, one-in-one-out, dependency order, spike checks. Flag deadline risk and items stuck > 3 days; mark externally blocked items `waiting` with who/condition + `next_check_date`.

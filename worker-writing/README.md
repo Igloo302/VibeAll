@@ -9,6 +9,6 @@ Standalone writing edition. A piece is a parent artifact linked by
 2. `draft` (`/draft-piece`, `T2`) — style-baseline draft + internal `prose-lint` and `vault-lint` (max 2 repair attempts) + **G1b** emergent-setting delta.
 3. `canon-commit` (`T3`) — human-confirmed vault write + `vault-index` refresh.
 
-Outward publishing routes exclusively to `worker-media` (`/publish`).
+Outward publishing routes to `worker-media` (`/publish`, `T3`); if media is owner-frozen, use `worker-media/commands/publish.md` manually with `T3` confirmation (see `SKILL.md`).
 Its three zero-dependency Node 20+ scripts (`vault-index.mjs`,
 `prose-lint.mjs`, `vault-lint.mjs`) live under `scripts/`.
