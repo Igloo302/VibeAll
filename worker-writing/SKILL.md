@@ -32,8 +32,10 @@ Shipped under `scripts/` (zero-dependency Node 20+):
 ## Boundary
 
 Writing stops at `canon-commit` (`T3`). Outward publishing is owned
-exclusively by `worker-media` (`/publish`); writing carries no
-separate publish gate.
+exclusively by `worker-media` (`/publish`, **T3**); writing carries no
+separate publish gate. If media is owner-frozen (not router-dispatched),
+use `worker-media/commands/publish.md` as a manual **T3** checklist until
+`/publish` can be dispatched — never publish without that gate.
 
 ## Red lines
 

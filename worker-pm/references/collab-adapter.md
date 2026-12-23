@@ -15,6 +15,9 @@ Verify flags against the installed CLI on first connect and write the verified f
 | Need | Vendor template |
 | :--- | :--- |
 | Pull requirement pool / Spike rows | `lark-cli bitable records list --base <base_id> --table <table_id> --json` |
+| Create Spike row (after validation card approved) | `lark-cli bitable records create --base <base_id> --table <spike_table_id> --fields '<json>'` |
+| Update Spike / pool row | `lark-cli bitable records update --base <base_id> --table <table_id> --record <record_id> --fields '<json>'` |
+| Sync defect row (after `/qa`) | `lark-cli bitable records create --base <base_id> --table <bug_table_id> --fields '<json>'` |
 | Pull Bug table | `lark-cli bitable records list --base <base_id> --table <bug_table_id> --json` |
 | Pull dev progress (Meegle) | `meegle view items --project <project_id> --view <view_id> --json` |
 | Push status after freeze | `lark-cli bitable records update --base <base_id> --table <table_id> --record <record_id> --fields '<json>'`; `meegle workitem update --id <workitem_id> --field status --value "<status>"` |
@@ -30,6 +33,20 @@ Verify flags against the installed CLI on first connect and write the verified f
 2. Fetch unresolved comments per doc and normalize rows: `comment_id`, `doc_link`, `snippet`, `age_days`.
 3. Dedupe on `comment_id`; idle > 14 days → no report line. Keep raw pulls as `drafts/` intermediates and delete after use; never dump into `context/`.
 4. Classification (buckets and escalation) stays in `commands/sync-comments.md`.
+
+## Permission tiers (cloud)
+
+Load `router/references/permission-tiers.md` with this file. **T1** (`/radar`, `/qa`, read-only patrol): use only **read** templates above — no cloud writes. **T2**: local `drafts/` and `context/` edits; optional Spike row writes only after the unit’s decision checklist is approved (still reversible). **T3**: finalized doc publish, status push after `/align` human confirmation, defect sync that changes shared boards, and any external message — stop for human confirmation before running write templates.
+
+## Final publish (`/incubate`, `T3`)
+
+After a human confirms a finalized draft (not for Spike-only validation cards):
+
+1. **Title** — PRD: `<feature/module name> PRD` (no `v0.x`, no date slug); research: `[Competitor research|Technical research|User research|Industry research] <topic> (YYYY.MM)`.
+2. **Push** — run the **Publish finalized doc** template; record only the returned cloud link.
+3. **Archive** — move the local draft from `drafts/` to `archive/`; write back **only** the cloud link in `context/roadmap-now.md` (never edit body text in two places).
+
+Intermediate naming: `drafts/<type>-<english-short-name>-YYYY-MM-DD.<ext>`; delete `*.feishu.md` / `*.json` conversion scraps after use.
 
 ## Status push (after `/align` confirmation)
 

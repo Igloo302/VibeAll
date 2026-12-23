@@ -15,6 +15,7 @@ Hard stop before executing:
 - Merging to `main`, pushing, releasing, or deleting files/unmerged worktrees.
 - Production or live infrastructure changes, network/lockout-risk ops, shared-service restarts.
 - Canon commits into a shared vault.
-- Outward publishing or external messages.
+- Outward publishing or external messages (including PM finalized doc publish to cloud and writing handoff to media publish).
+- PM cloud **writes** (status push, Spike/defect row updates, doc create) — reads stay **T1**.
 - Modifying live Skills, Router rules, workflows, or global config.
 - Product/scope changes outside the approved plan, schema/public API changes, unplanned spend, or >2 failed rework rounds (`stopped:escalated`).

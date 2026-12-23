@@ -16,3 +16,4 @@ Load only when the job is product management. Worker: `vibeall-worker-pm`.
 - Report: A/B questions with recommendation, max 3. No document dumps.
 - Banned words in chat: ADR, spike card internals, roadmap-now paths.
   Say: here is the choice, here is my recommendation.
+- **T1** PM units do not write cloud (`collab-adapter` read templates only). Finalized publish and post-freeze status push are **T3** (see `collab-adapter.md` permission section).
