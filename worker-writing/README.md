@@ -1,3 +1,5 @@
+> **PROVISIONAL (owner):** writing domain in router table; behavior may change.
+
 # VibeAll Worker Writing (v0.2)
 
 Standalone writing edition. A piece is a parent artifact linked by

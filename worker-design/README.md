@@ -1,3 +1,5 @@
+> **FROZEN (owner):** not in router dispatch table; files kept for personal use only.
+
 # VibeAll Worker Design (v0.1)
 
 Execution layer for design: Design Gate levels, four-state freeze,

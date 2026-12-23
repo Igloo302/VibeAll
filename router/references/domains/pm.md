@@ -7,7 +7,7 @@ Load only when the job is product management. Worker: `vibeall-worker-pm`.
 - Units: `/radar` (`T1`, 3 dispositions: discard / park / promote to
   `/incubate`), `/incubate` + `/align` (`T1/T2`, Ready-for-Dev freeze
   gate before design/coding), `/sync-comments` (`T1/T2`, 3 buckets:
-  absorb / return to `/align` / conflict), `/qa` (`T1`, against
+  absorb / premise or schedule overturn → `/align` or human / scope → `/align` / conflict → human), `/qa` (`T1`, against
   Ready-for-Dev), `/retro` (`T1`, >=1 executable rule update or no report).
 - Waiting items carry who/condition + `next_check_date` (weekly sweep).
   `roadmap-check` and `context-lint` are pre-flight script gates.

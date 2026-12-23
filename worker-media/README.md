@@ -1,3 +1,5 @@
+> **FROZEN (owner):** not in router dispatch table; files kept for personal use only.
+
 # VibeAll Worker Media (v0.1)
 
 Execution layer for self-media operations: topic, draft, visuals,

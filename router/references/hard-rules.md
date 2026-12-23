@@ -72,3 +72,12 @@ Load when dispatching, reviewing, or merging. Each rule exists because a real ru
   live in AGENTS.md and the spec; never restate them in the
   dispatch message. Restating is token waste and dilutes the
   actual instruction.
+
+
+## Hard stops (owner calibration)
+
+- No separate **control plane** service or always-on orchestrator beyond Router skill + scripts.
+- No **vector memory** or embedding store as a VibeAll requirement.
+- No **unparsed YAML schema** gate that agents must satisfy without `brief-check.mjs` / documented JSON.
+- No **plugin slots** or third-party hook registry in core Router.
+- No **forced verb flattening** of host slash commands into one global verb table.

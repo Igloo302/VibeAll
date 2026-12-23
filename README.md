@@ -2,6 +2,7 @@
 
 VibeAll is a dispatch discipline for personal agents: a Router skill that teaches your assistant how to split work, brief it, send it out and verify what comes back, plus Worker skills that teach the agent doing the work how to plan, build, review and close out. It does not teach agents how to do the work well — specialist skills do that. It teaches them how to work.
 
+Treat VibeAll as a **personal dotfiles workflow gearbox**: guardrails and dispatch habits for your machines, not a team-wide engineering standard and not a community product roadmap.
 One author, several personal projects (apps, XR, desktop tools), several AI subscription pools. The flow has run in real projects, but the sample is exactly that. Team scenarios and multiple people editing one Spec are not validated.
 ## Install (5 minutes, no coding needed)
 

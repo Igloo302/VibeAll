@@ -41,18 +41,9 @@ description: Use when the user asks their assistant to get work done in a projec
 - Reuse existing scripts (no new engine): record one-line `outcome` -> archive spec/key artifact -> clean temp worktrees/drafts -> sync index or linked unit -> return `<= 200`-word summary + file paths.
 - Treat these workflows as practical default presets. If pairing a third-party domain skill, add one line to the Brief: the external skill drafts only — questions, write boundaries, and T3 confirmation stay with Router.
 
-## Dispatch contract (machine-checked)
+## Dispatch contract
 
-Mode qualifier: **Router dispatch mode** separates a read-only plan job from the build job, cold-starting each worker from a Brief v2 envelope with no chat history. **Worker standalone mode** (Mode A) runs alignment and execution in one session; cold start is recovery only.
-
-1. **Continuity:** `node scripts/session-check.mjs [--project <id>] [--job-id <id>]` -> `PROJECT_SWITCH | UNFINISHED_JOB | OK`. `.vibeall/dispatch/<job-id>/status.json` is authoritative (`done`, `stopped:<reason>`, and future-dated `waiting` do not block).
-2. **Brief v2 (9 required fields):** `unit_id`, `domain`, `unit_type`, `risk_tier` (T1|T2|T3), `goal`, `done_when` (>=1 mechanical item), `gate_plan` (T3 requires `human`), `budget.max_attempts`, `return_contract` (`format`, `summary_max_words`, `artifact_out_dir`), plus optional `parent_id`, `input_refs`, `boundary`, `domain_ext` (<=4). Validate with:
-   ```bash
-   node scripts/dispatch.mjs --input <brief.json>
-   node scripts/brief-check.mjs --file .vibeall/dispatch/<unit-id>/brief.json
-   ```
-3. **Plan, build, review:** read-only `T1` plan first (main session approves, never reads source to plan) -> serial single-lane `T2` build -> reuse worker edition's internal review if installed, otherwise one isolated read-only review on spec + `done_when` + diff.
-4. **Verify & T3 gate:** `node scripts/audit-receipt.mjs --receipt <receipt.json> --job-id <unit-id>` checks per-item `done_when` verdicts, existing evidence pointers, and matching disk SHA-256 `verify_hashes` (full schema in `references/feature-playbook.md`). Stop at `T3` for user confirmation before merge/push/publish.
+Machine-checked Brief v2, continuity, plan/build/review order, and receipt gates live in `references/dispatch-contract.md` — load that file when dispatching, not from memory.
 
 ## Host degradation & anti-duplication
 
@@ -67,6 +58,7 @@ Zero-dependency Node 20+, JSON on stdout, summary on stderr, exit `0=pass / 1=bl
 
 | Need | Load |
 | :--- | :--- |
+| Dispatch contract (Brief v2, session-check, receipts) | `references/dispatch-contract.md` |
 | Work units, 4-state model, Brief v2 envelope | `references/work-unit-model.md` |
 | Feature sizing, Brief v2 template, receipt schema, fast lane | `references/feature-playbook.md` |
 | Rung 2 / 1 / 0 isolation matrix and honesty rules | `references/host-degradation.md` |
@@ -82,12 +74,12 @@ Load exactly one module per job, never all at once:
 | :--- | :--- |
 | coding | `references/domains/coding.md` |
 | pm | `references/domains/pm.md` |
-| design | `references/domains/design.md` |
-| writing | `references/domains/writing.md` |
 | ops | `references/domains/ops.md` |
-| media | `references/domains/media.md` |
 | research | `references/domains/research.md` |
 | vibe | `references/domains/vibe.md` |
+| writing (provisional) | `references/domains/writing.md` |
+
+`worker-media/` and `worker-design/` stay in the repo with **frozen** README banners; they are out of this table until the owner unfreezes them.
 
 ## Session topology (constitution)
 

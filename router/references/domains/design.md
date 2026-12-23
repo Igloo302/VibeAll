@@ -1,3 +1,5 @@
+> **FROZEN:** owner has removed this domain from `router/SKILL.md` dispatch table; file kept for reference.
+
 # Router domain module: design
 
 Load only when the job is design. Worker: `vibeall-worker-design`.

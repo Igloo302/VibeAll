@@ -12,3 +12,5 @@ Flow: incident happens -> agent drafts candidate -> human judges
 keep/boundary -> status active, rule lands in the owning skill ->
 rule changes replay against active gotchas before landing.
 No incident, no gotcha. No evidence, no core rule.
+
+Periodic prune: retire gotchas with `status: retired` after replay shows the owning skill absorbed the rule.

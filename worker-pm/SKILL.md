@@ -22,9 +22,9 @@ dispatch one bounded unit at a time:
   gate** (scope, acceptance criteria, and dependencies locked before
   handing off to design/coding).
 - **`/sync-comments` (`T1/T2`, `delta-sync`):** classify pulled
-  comments into **3 buckets** — no scope change (absorb directly) /
-  scope change (return to `/align` for re-review) / conflict (escalate
-  to human decision).
+  comments — absorb only when no scope change; premise or schedule
+  overturn → `/align` or human (never absorb); other scope change →
+  `/align`; conflict → human (see `commands/sync-comments.md`).
 - **`/qa` (`T1`, `uat-qa`):** verify shipped behavior independently
   against **Ready-for-Dev** acceptance criteria.
 - **`/retro` (`T1`, `retro-note`):** must output **at least 1
@@ -44,6 +44,15 @@ who/condition + `next_check_date` (`YYYY-MM-DD`), swept weekly.
 
 Local files hold goals and decisions; the cloud platform holds document
 bodies, status, and defects. Never maintain two boards.
+
+All collaboration CLI templates live in `references/collab-adapter.md`.
+
+## `decisions.md` bloat guard
+
+- `scripts/context-lint.mjs` caps `decisions.md` at 300 lines (with `product-bible` / `roadmap-now`).
+- On cap fail or an overstuffed review checklist: move superseded ADRs to `archive/decisions-YYYY-MM.md`, keep `decisions.md` as Active index + checklist only.
+- Close `/qa`, `/retro`, and post-`/align` runs with `node scripts/context-lint.mjs` — violations block claiming done.
+
 
 ## Triage by complexity
 

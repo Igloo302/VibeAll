@@ -1,3 +1,5 @@
+> **FROZEN (owner):** curated examples only — not a community product surface.
+
 # Community
 
 User-created domains, combos, and cases. Curated, not a
