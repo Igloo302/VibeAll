@@ -1,26 +1,43 @@
 # Collaboration cloud adapter (Feishu / Lark / Meegle)
 
-**Single seam for vendor CLIs.** PM commands (`/align`, `/incubate`, `/sync-comments`) reference this file only — do not embed Feishu or Lark steps elsewhere.
+**Single seam for vendor CLIs.** PM commands (`/align`, `/incubate`, `/sync-comments`, `/qa`) reference this file only — do not embed Feishu, Lark, or Meegle steps elsewhere.
 
-## Config (per project)
+## Config paths (per project)
 
-- Local: `context/feishu-config.md` or `context/collab-config.md` (Token, Base/table IDs, Field IDs, verified CLI one-liners).
-- Bodies, status, defects, and tasks stay in the cloud; local `context/` holds goals and decisions only.
+- `context/collab-config.md` (preferred) or `context/feishu-config.md`: Token location, Base/table/Field IDs, and the verified CLI command templates for this workspace.
+- Never copy a Token into `context/`, `drafts/`, or chat — record only where it lives.
+- Bodies, status, defects, and tasks stay in the cloud; local `context/` holds goals and decisions only. Never maintain a second board.
 
-## Operations (templates — substitute IDs from config)
+## CLI templates (`lark-cli` / `meegle`)
 
-| Need | Typical CLI surface |
+Verify flags against the installed CLI on first connect and write the verified form back into `context/collab-config.md`; substitute IDs from config and never guess them.
+
+| Need | Vendor template |
 | :--- | :--- |
-| Pull pool / status | `lark-cli` or `meegle` read templates from config |
-| Push doc / status after freeze | templates in config after human confirmation |
-| Fetch PRD comments | `comment_id`, author, text, link — for `/sync-comments` |
-| Personal / cross-team follow-ups | cloud Tasks, not local `context/` |
+| Pull requirement pool / Spike rows | `lark-cli bitable records list --base <base_id> --table <table_id> --json` |
+| Pull Bug table | `lark-cli bitable records list --base <base_id> --table <bug_table_id> --json` |
+| Pull dev progress (Meegle) | `meegle view items --project <project_id> --view <view_id> --json` |
+| Push status after freeze | `lark-cli bitable records update --base <base_id> --table <table_id> --record <record_id> --fields '<json>'`; `meegle workitem update --id <workitem_id> --field status --value "<status>"` |
+| Publish finalized doc | `lark-cli docs create --title "<standard title>" --file <draft.md>` |
+| Create follow-up task | `lark-cli task create --title "<follow-up>" --assignee <open_id> --due <YYYY-MM-DD>` |
+| Find in-review PRDs | `lark-cli drive search --query "<PRD title prefix>" --json` |
+| Fetch PRD comments | `lark-cli drive comments list --doc <doc_token> --json` |
+| Reply / resolve comment | `lark-cli drive comments reply --doc <doc_token> --comment <comment_id> --text "<reply>"` |
+
+## Comment fetch (for `/sync-comments`)
+
+1. Resolve in-review PRD doc tokens from `context/collab-config.md` or the search template; skip dead/archived links.
+2. Fetch unresolved comments per doc and normalize rows: `comment_id`, `doc_link`, `snippet`, `age_days`.
+3. Dedupe on `comment_id`; idle > 14 days → no report line. Keep raw pulls as `drafts/` intermediates and delete after use; never dump into `context/`.
+4. Classification (buckets and escalation) stays in `commands/sync-comments.md`.
+
+## Status push (after `/align` confirmation)
+
+- Push cloud status only after the one human confirmation in `/align`: update status cells, publish finalized `drafts/` docs, write back only the cloud link in `roadmap-now.md`, move local draft to `archive/`.
+- After `/qa`, sync defects to the cloud Bug table; no local second board.
+- A failed push stops and reports `stopped:escalated` with the failed command and record ID; never silently retry or duplicate a board.
 
 ## Failure modes
 
 - CLI missing or auth fail: stop, report one-line gap; do not invent field IDs.
 - Dead/archived doc links: skip in patrol; do not write broken refs into `context/`.
-
-## `/sync-comments` input contract
-
-Return normalized rows: `comment_id`, `doc_link`, `snippet`, `age_days`. Dedupe on `comment_id`; idle > 14 days → no report line.

@@ -22,9 +22,9 @@ dispatch one bounded unit at a time:
   gate** (scope, acceptance criteria, and dependencies locked before
   handing off to design/coding).
 - **`/sync-comments` (`T1/T2`, `delta-sync`):** classify pulled
-  comments — absorb only when no scope change; premise or schedule
-  overturn → `/align` or human (never absorb); other scope change →
-  `/align`; conflict → human (see `commands/sync-comments.md`).
+  comments into **3 buckets** — no scope change (absorb directly) /
+  scope-only change (return to `/align`) / conflict or premise or
+  schedule overturn (never absorb; escalate to human).
 - **`/qa` (`T1`, `uat-qa`):** verify shipped behavior independently
   against **Ready-for-Dev** acceptance criteria.
 - **`/retro` (`T1`, `retro-note`):** must output **at least 1
