@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-23-unsettled-threads-pile-up",
+  "date": "2026-12-23",
+  "domain": "router",
+  "scene": "Finished, failed, and interrupted dispatch threads accumulated unsettled; owner had to ask for cleanup.",
+  "root_cause": "Close-out treated as optional after reporting results; settle skipped when work moved to the next thread.",
+  "rule": "Settle is part of delivery: when a thread reaches completed/failed/interrupted and its result is reported or superseded, settle it in the same turn. Running threads stay. Periodic sweep: list threads, settle every non-running unsettled one.",
+  "evidence": "T3 thread list 2026-12-23, owner correction same night",
+  "status": "active",
+  "replay": "After any dispatch completes, list threads; zero non-running unsettled remain."
+}
