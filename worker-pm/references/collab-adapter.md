@@ -36,7 +36,7 @@ Verify flags against the installed CLI on first connect and write the verified f
 
 ## Permission tiers (cloud)
 
-Load `router/references/permission-tiers.md` with this file. **T1** (`/radar`, read-only patrol, `/qa` verification pass): use only **read** templates above — no cloud writes. **T2**: local `drafts/` and `context/` edits only (no vendor write templates). **T3**: every cloud write template above (Spike/pool row create or update, defect sync, doc publish, status push, comments reply, tasks) — stop for human confirmation before executing; checklist approval alone is not sufficient.
+Load `router/references/permission-tiers.md` with this file. **T1** (`/radar`, read-only patrol, `/qa` verification pass): use only **read** templates above — no cloud writes on T1 steps (`/qa` defect sync is **T3**). **T2**: local `drafts/` and `context/` edits only (no vendor write templates). **T3**: every cloud write template above (Spike/pool row create or update, defect sync, doc publish, status push, comments reply, tasks) — stop for human confirmation before executing; checklist approval alone is not sufficient.
 
 ## Final publish (`/incubate`, `T3`)
 
