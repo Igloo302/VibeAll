@@ -215,3 +215,23 @@ own. The endgame interaction is one-shot. Every rule here should be written
 so an assistant could one day absorb it as default behavior; if a rule only
 makes sense as permanent ceremony, it is probably wrong. Being absorbed is
 success, not failure.
+
+## Verdict 2026-12-25: grow gotchas, freeze the framework
+
+Evidence from real use: every save came from a concrete discipline
+grown out of an incident (blind review catching tier contradictions,
+settle-as-delivery, same-session continuation, verify-then-build).
+Only coding/pm/ops workers fire daily; the rest stay frozen or idle.
+
+- Grow: gotchas. One per real incident, with replay. This is the
+  asset; it cannot be copied because it is a personal accident list.
+- Hold: router + coding/pm/ops as-is. New rules enter only from
+  incidents, never from design. Blind-run data decides which two
+  disciplines become hard hooks.
+- Stop: product ambitions. No completing frozen domains, no install
+  tooling, no marketplace listing. A real product grows co-maintainers
+  and issues on its own (paihuo did); absence of that signal means
+  personal configuration, not product.
+
+Correct end state: absorption. Disciplines move into AGENTS.md and
+habit, gotchas into projects, the framework stops needing maintenance.
